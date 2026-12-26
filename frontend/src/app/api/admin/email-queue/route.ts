@@ -18,7 +18,9 @@
 //     policy applied to outbox events on /api/admin/outbox.
 //   - `lastError` is returned verbatim — used for incident triage; we
 //     accept that provider-bounce messages may echo recipient addresses.
-//   - `bodyPreview` is the FIRST 200 chars of `html` only. The full `html`
+//   - `bodyPreview` is the FIRST 200 chars of `html`, with the code and the
+//     link masked: short auth emails fit entirely in those 200 chars, so an
+//     admin could otherwise read someone else's password-reset code. The full `html`
 //     and `text` fields are NEVER selected for the response; the cap is
 //     defense-in-depth against tokens that appear past the first 200 chars.
 //
@@ -27,7 +29,7 @@
 // the admin response is the single chokepoint.
 //
 // Sequence:
-//   requireAdmin('ADMIN') → enforceAdminRateLimit → parse filters →
+//   requireAdmin('SUPERADMIN') → enforceAdminRateLimit → parse filters →
 //   prisma.emailJob.findMany(take=limit+1) → drop html/text + emit
 //   bodyPreview → encode nextCursor → return.
 export const runtime = 'nodejs';
@@ -62,10 +64,18 @@ interface EmailJobSummary {
   createdAt: string;
 }
 
+// The auth templates (lib/server/auth/email-templates.ts) put the code in
+// <strong> and the invitation link in href.
+function maskSecrets(html: string): string {
+  return html
+    .replace(/<strong>[^<]*<\/strong>/gi, '<strong>[MASQUÉ]</strong>')
+    .replace(/href="[^"]*"/gi, 'href="[MASQUÉ]"');
+}
+
 export async function GET(req: NextRequest): Promise<NextResponse> {
   const ctx = makeRequestContext(req.headers);
   return withRequestContext(ctx, async () => {
-    const auth = await requireAdmin('ADMIN');
+    const auth = await requireAdmin('SUPERADMIN');
     if (auth instanceof NextResponse) return auth;
 
     const limited = await enforceAdminRateLimit(auth.admin.id);
@@ -112,7 +122,7 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
       id: rest.id,
       to: rest.to,
       subject: rest.subject,
-      bodyPreview: (html ?? '').slice(0, 200),
+      bodyPreview: maskSecrets(html ?? '').slice(0, 200),
       status: rest.status,
       attempts: rest.attempts,
       lastError: rest.lastError,

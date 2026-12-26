@@ -1,8 +1,13 @@
 // notifySuperadmins — SUPERADMIN-only fan-out used by admin login/logout
 // alerts (vs notifyAdmins's ADMIN+SUPERADMIN fan-out used for dossiers).
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { prismaMock } from '@/test-utils/prisma-mock';
-import { notifySuperadmins } from './send';
+import webpush from 'web-push';
+import { notifyAdmins, notifySuperadmins } from './send';
+
+vi.mock('web-push', () => ({
+  default: { setVapidDetails: vi.fn(), sendNotification: vi.fn().mockResolvedValue({}) },
+}));
 
 beforeEach(() => {
   delete process.env.VAPID_PUBLIC_KEY;
@@ -64,5 +69,58 @@ describe('notifySuperadmins', () => {
         dedupeKeyBase: 'k',
       }),
     ).rejects.toThrow('db down');
+  });
+});
+
+describe('notifyAdmins recipients', () => {
+  const input = {
+    title: 'Nouveau dossier',
+    body: 'Un candidat vient de déposer un dossier.',
+    url: '/admin/dossiers',
+    type: 'DOSSIER_CREATED',
+    dedupeKeyBase: 'dossier-created:d1',
+  };
+
+  beforeEach(() => {
+    vi.stubEnv('VAPID_PUBLIC_KEY', 'pub');
+    vi.stubEnv('VAPID_PRIVATE_KEY', 'priv');
+    vi.stubEnv('VAPID_SUBJECT', 'mailto:test@test.local');
+    vi.mocked(webpush.sendNotification).mockClear();
+    prismaMock.notification.create.mockResolvedValue({ id: 'n-1' } as never);
+    prismaMock.pushSubscription.findMany.mockResolvedValue([
+      { id: 's1', endpoint: 'https://push.test/1', p256dh: 'p', auth: 'a' },
+    ] as never);
+  });
+  afterEach(() => vi.unstubAllEnvs());
+
+  it('only reaches active back-office accounts allowed to read dossiers', async () => {
+    prismaMock.user.findMany.mockResolvedValue([
+      { id: 'super', role: 'SUPERADMIN', modulePermissions: null },
+      { id: 'reader', role: 'ADMIN', modulePermissions: { dossiers: 'read' } },
+      { id: 'blocked', role: 'ADMIN', modulePermissions: { dossiers: 'none' } },
+      { id: 'no-grid', role: 'ADMIN', modulePermissions: null },
+    ] as never);
+
+    await notifyAdmins(input);
+
+    expect(prismaMock.user.findMany.mock.calls[0]?.[0]?.where).toEqual({
+      role: { in: ['ADMIN', 'SUPERADMIN'] },
+      status: 'ACTIVE',
+    });
+    expect(prismaMock.pushSubscription.findMany.mock.calls[0]?.[0]?.where).toEqual({
+      userId: { in: ['super', 'reader'] },
+    });
+    expect(prismaMock.notification.create.mock.calls.map((c) => c[0]?.data?.userId).sort()).toEqual(
+      ['reader', 'super'],
+    );
+    expect(webpush.sendNotification).toHaveBeenCalledTimes(1);
+  });
+
+  it('never pushes superadmin alerts to a suspended account', async () => {
+    prismaMock.user.findMany.mockResolvedValue([] as never);
+    await notifySuperadmins(input);
+    expect(prismaMock.pushSubscription.findMany.mock.calls[0]?.[0]?.where).toEqual({
+      user: { role: 'SUPERADMIN', status: 'ACTIVE' },
+    });
   });
 });

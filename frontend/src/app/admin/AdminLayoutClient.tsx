@@ -18,7 +18,7 @@ import { useRouter, usePathname, useSearchParams } from 'next/navigation';
 import { api, ApiError } from '@/lib/api';
 import { BackofficeSidebar } from '@/components/backoffice/BackofficeSidebar';
 import { BackofficeBottomNav } from '@/components/backoffice/BackofficeBottomNav';
-import { BackofficeAdminProvider } from '@/contexts/BackofficeAdminContext';
+import { BackofficeAdminProvider, type BackofficeAdmin } from '@/contexts/BackofficeAdminContext';
 import { ThemeToggle } from '@/components/theme/ThemeToggle';
 import { PushSetup } from '@/components/pwa/PushSetup';
 import { ExternalLink, LogOut, Menu, Search } from 'lucide-react';
@@ -28,7 +28,7 @@ import { fetchMaintenanceState } from '@/lib/admin-maintenance-api';
 import { clearOffline, readOffline, writeOffline } from '@/lib/offline-cache';
 
 interface AdminMe {
-  admin: { id: string; email: string; role: 'ADMIN' | 'SUPERADMIN' };
+  admin: BackofficeAdmin;
 }
 
 // The search box filters whatever list lives on the CURRENT admin page — it

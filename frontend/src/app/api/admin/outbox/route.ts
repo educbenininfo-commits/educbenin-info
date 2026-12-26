@@ -5,8 +5,12 @@
 // We standardise on `kind` everywhere — query param + response field both
 // named `kind` (RESEARCH.md Pitfall 4).
 //
+// Payloads carry live secrets (password-reset codes, invitation links): only
+// the fields in SAFE_PAYLOAD_KEYS are returned, everything else is masked, so
+// a new event kind is safe by default.
+//
 // Pattern mirrors Plan 03-02's user-list route:
-//   requireAdmin('ADMIN') → enforceAdminRateLimit → parse filters →
+//   requireAdmin('SUPERADMIN') → enforceAdminRateLimit → parse filters →
 //   prisma.outboxEvent.findMany(take=limit+1) → buildPage(rows, limit) →
 //   serialize and return.
 export const runtime = 'nodejs';
@@ -35,11 +39,28 @@ interface SerializedOutboxEvent {
   createdAt: string;
 }
 
+const SAFE_PAYLOAD_KEYS = new Set([
+  'to',
+  'userId',
+  'orderId',
+  'amount',
+  'currency',
+  'expiresAt',
+  'roleLabel',
+]);
+
+function maskPayload(payload: Prisma.JsonValue): unknown {
+  if (payload === null || typeof payload !== 'object' || Array.isArray(payload)) return null;
+  return Object.fromEntries(
+    Object.entries(payload).map(([k, v]) => [k, SAFE_PAYLOAD_KEYS.has(k) ? v : '[MASQUÉ]']),
+  );
+}
+
 function serialize(e: OutboxEvent): SerializedOutboxEvent {
   return {
     id: e.id,
     kind: e.kind,
-    payload: e.payload,
+    payload: maskPayload(e.payload),
     status: e.status,
     attempts: e.attempts,
     lastError: e.lastError,
@@ -52,7 +73,7 @@ function serialize(e: OutboxEvent): SerializedOutboxEvent {
 export async function GET(req: NextRequest): Promise<NextResponse> {
   const ctx = makeRequestContext(req.headers);
   return withRequestContext(ctx, async () => {
-    const auth = await requireAdmin('ADMIN');
+    const auth = await requireAdmin('SUPERADMIN');
     if (auth instanceof NextResponse) return auth;
 
     const limited = await enforceAdminRateLimit(auth.admin.id);

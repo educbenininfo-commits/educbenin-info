@@ -69,6 +69,40 @@ beforeEach(() => {
   vi.clearAllMocks();
   mockRequireAdmin.mockResolvedValue(adminCtx);
   mockEnforceRateLimit.mockResolvedValue(null);
+  prismaMock.user.findUnique.mockResolvedValue({
+    modulePermissions: { dossiers: 'read', dossiersRejetes: 'read' },
+  } as never);
+});
+
+describe('dossier history follows the module permissions', () => {
+  const DOSSIER_URL = 'http://test/api/admin/audit-log?targetType=Dossier&targetId=d1';
+  const grid = (dossiers: string, dossiersRejetes: string) =>
+    prismaMock.user.findUnique.mockResolvedValue({
+      modulePermissions: { dossiers, dossiersRejetes },
+    } as never);
+
+  beforeEach(() => prismaMock.adminAction.findMany.mockResolvedValue([] as never));
+
+  it('refuses the history of a dossier the admin cannot read', async () => {
+    grid('none', 'read');
+    prismaMock.dossier.findUnique.mockResolvedValue({ stage: 2 } as never);
+    expect((await GET(makeGet(DOSSIER_URL))).status).toBe(403);
+    expect(prismaMock.adminAction.findMany).not.toHaveBeenCalled();
+  });
+
+  it('serves the history of a dossier the admin can read', async () => {
+    grid('read', 'none');
+    prismaMock.dossier.findUnique.mockResolvedValue({ stage: 2 } as never);
+    expect((await GET(makeGet(DOSSIER_URL))).status).toBe(200);
+  });
+
+  it('leaves dossier rows out of the general log for a restricted admin', async () => {
+    grid('none', 'none');
+    expect((await GET(makeGet('http://test/api/admin/audit-log'))).status).toBe(200);
+    expect(prismaMock.adminAction.findMany.mock.calls[0]?.[0]?.where).toMatchObject({
+      AND: [{ OR: [{ targetType: null }, { targetType: { not: 'Dossier' } }] }],
+    });
+  });
 });
 
 describe('GET /api/admin/audit-log [Wave 1]', () => {

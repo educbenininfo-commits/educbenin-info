@@ -6,7 +6,7 @@ export const runtime = 'nodejs';
 import 'server-only';
 import { NextResponse, type NextRequest } from 'next/server';
 import { verifyCsrf } from '@/lib/server/auth';
-import { requireAdmin } from '@/lib/server/middleware';
+import { requireDossierPermission } from '@/lib/server/middleware/require-dossier-permission';
 import { enforceAdminRateLimit } from '@/lib/server/middleware/rate-limit-by-userid';
 import { prisma } from '@/lib/server/prisma';
 import { logAdminAction } from '@/lib/server/admin/audit';
@@ -20,7 +20,7 @@ export async function POST(
   const csrfFail = verifyCsrf(req);
   if (csrfFail) return csrfFail;
 
-  const auth = await requireAdmin('ADMIN');
+  const auth = await requireDossierPermission('manage');
   if (auth instanceof NextResponse) return auth;
 
   const limited = await enforceAdminRateLimit(auth.admin.id);
@@ -34,6 +34,8 @@ export async function POST(
   if (!dossier) {
     return NextResponse.json({ error: 'DOSSIER_NOT_FOUND' }, { status: 404 });
   }
+  const denied = auth.deniedFor(dossier.stage);
+  if (denied) return denied;
   // Never from stage 0 (rejeté — use "restaurer" instead) and never below
   // stage 1 (the first real stage).
   if (dossier.stage <= 1) {

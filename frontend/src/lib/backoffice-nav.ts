@@ -16,6 +16,34 @@ import {
   Users,
   type LucideIcon,
 } from 'lucide-react';
+import type { ModulePermissions, PermLevel } from './admin-team-api';
+
+type DossierModule = 'dossiers' | 'dossiersRejetes';
+
+export interface NavViewer {
+  role: 'ADMIN' | 'SUPERADMIN';
+  modulePermissions?: ModulePermissions | null;
+}
+
+const LEVEL_RANK: Record<PermLevel, number> = { none: 0, read: 1, manage: 2 };
+
+/** Display-only mirror of the server check (require-dossier-permission.ts). */
+export function canOnModule(
+  viewer: NavViewer,
+  module: DossierModule,
+  level: 'read' | 'manage',
+): boolean {
+  if (viewer.role === 'SUPERADMIN') return true;
+  return LEVEL_RANK[viewer.modulePermissions?.[module] ?? 'none'] >= LEVEL_RANK[level];
+}
+
+export function visibleNav(viewer: NavViewer): BackofficeNavItem[] {
+  return BACKOFFICE_NAV.filter(
+    (item) =>
+      (!item.superadminOnly || viewer.role === 'SUPERADMIN') &&
+      (!item.module || canOnModule(viewer, item.module, 'read')),
+  );
+}
 
 export interface BackofficeNavItem {
   key: string;
@@ -26,6 +54,8 @@ export interface BackofficeNavItem {
   section?: 'Dossiers' | 'Messages' | 'Pilotage' | 'Contenu du site' | 'Administration';
   /** Hidden from ADMIN — only SUPERADMIN sees this item (e.g. Connexions). */
   superadminOnly?: boolean;
+  /** Hidden from an ADMIN whose level on this module is "none" (the API refuses it anyway). */
+  module?: DossierModule;
 }
 
 // Ordered by how often the team uses each screen: daily case work first
@@ -40,6 +70,7 @@ export const BACKOFFICE_NAV: BackofficeNavItem[] = [
     icon: FolderOpen,
     label: 'Dossiers',
     section: 'Dossiers',
+    module: 'dossiers',
   },
   {
     key: 'rejetes',
@@ -47,6 +78,7 @@ export const BACKOFFICE_NAV: BackofficeNavItem[] = [
     icon: FolderX,
     label: 'Dossiers rejetés',
     section: 'Dossiers',
+    module: 'dossiersRejetes',
   },
   {
     key: 'contact',

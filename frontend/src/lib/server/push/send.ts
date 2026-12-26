@@ -2,7 +2,8 @@
 // form submitted). Two channels, both best-effort — neither may ever throw,
 // since callers (dossier create, auth-form submit) must not fail the
 // candidate's request over a notification problem:
-//   1. In-app Notification rows (every ADMIN/SUPERADMIN, regardless of
+//   1. In-app Notification rows (every active admin allowed to read
+//      dossiers — see dossierRecipientIds — regardless of
 //      whether they've installed the PWA) — this is what drives the unread
 //      badge on the "Dossiers" nav item (see lib/notification-types.ts +
 //      lib/useDossiersUnreadCount.ts).
@@ -16,6 +17,7 @@ import webpush from 'web-push';
 import { prisma } from '@/lib/server/prisma';
 import { log } from '@/lib/server/observability/log';
 import { createNotification } from '@/lib/server/notifications';
+import { hasDossierLevel } from '@/lib/server/middleware/require-dossier-permission';
 
 export interface NotifyAdminsInput {
   title: string;
@@ -42,26 +44,36 @@ function configureOnce(): boolean {
   return true;
 }
 
-async function createInAppNotifications(input: NotifyAdminsInput): Promise<void> {
+// Every notifyAdmins() event is about a dossier and names the candidate, so
+// it only goes to active accounts that may read dossiers.
+async function dossierRecipientIds(): Promise<string[]> {
   const admins = await prisma.user.findMany({
-    where: { role: { in: ['ADMIN', 'SUPERADMIN'] } },
-    select: { id: true },
+    where: { role: { in: ['ADMIN', 'SUPERADMIN'] }, status: 'ACTIVE' },
+    select: { id: true, role: true, modulePermissions: true },
   });
+  return admins
+    .filter((a) => hasDossierLevel(a.role, a.modulePermissions, 'dossiers', 'read'))
+    .map((a) => a.id);
+}
 
+async function createInAppNotifications(
+  input: NotifyAdminsInput,
+  recipientIds: string[],
+): Promise<void> {
   await Promise.all(
-    admins.map(async (admin) => {
+    recipientIds.map(async (adminId) => {
       try {
         await createNotification(prisma, {
-          userId: admin.id,
+          userId: adminId,
           type: input.type,
           title: input.title,
           body: input.body,
           ...(input.data ? { data: input.data } : {}),
-          dedupeKey: `${input.dedupeKeyBase}:${admin.id}`,
+          dedupeKey: `${input.dedupeKeyBase}:${adminId}`,
         });
       } catch (err) {
         log.warn('notifyAdmins: createNotification failed', {
-          adminId: admin.id,
+          adminId,
           err: String(err),
         });
       }
@@ -69,10 +81,11 @@ async function createInAppNotifications(input: NotifyAdminsInput): Promise<void>
   );
 }
 
-async function sendWebPush(input: NotifyAdminsInput): Promise<void> {
+async function sendWebPush(input: NotifyAdminsInput, recipientIds: string[]): Promise<void> {
   if (!configureOnce()) return;
 
   const subscriptions = await prisma.pushSubscription.findMany({
+    where: { userId: { in: recipientIds } },
     select: { id: true, endpoint: true, p256dh: true, auth: true },
   });
   if (subscriptions.length === 0) return;
@@ -108,8 +121,9 @@ async function sendWebPush(input: NotifyAdminsInput): Promise<void> {
 
 /** Best-effort — never throws. See module doc for the two channels this fans out to. */
 export async function notifyAdmins(input: NotifyAdminsInput): Promise<void> {
-  await createInAppNotifications(input);
-  await sendWebPush(input);
+  const recipientIds = await dossierRecipientIds();
+  await createInAppNotifications(input, recipientIds);
+  await sendWebPush(input, recipientIds);
 }
 
 export interface NotifySuperadminsInput extends NotifyAdminsInput {
@@ -154,6 +168,7 @@ async function sendWebPushToSuperadmins(input: NotifySuperadminsInput): Promise<
     where: {
       user: {
         role: 'SUPERADMIN',
+        status: 'ACTIVE',
         ...(input.excludeUserId ? { id: { not: input.excludeUserId } } : {}),
       },
     },

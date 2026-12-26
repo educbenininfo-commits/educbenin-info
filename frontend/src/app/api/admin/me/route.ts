@@ -14,11 +14,13 @@
 // here too, so a polling UI cannot burn the back-office budget.
 //
 // CAPABILITY LIST CONTRACT (D-ADMIN-04 — locked):
-//   ADMIN sees 8 capabilities: users:read, users:status:suspend,
-//     orders:read, withdrawals:read, audit-log:read, outbox:read,
-//     email-queue:read, rate-limits:read.
-//   SUPERADMIN sees 11: same 8 + users:role + users:status:restore +
-//     withdrawals:cancel.
+//   ADMIN sees 6 capabilities: users:read, users:status:suspend,
+//     orders:read, withdrawals:read, audit-log:read, rate-limits:read.
+//   SUPERADMIN sees 11: same 6 + users:role + users:status:restore +
+//     withdrawals:cancel + outbox:read + email-queue:read.
+//
+// `admin.modulePermissions` lets the back-office hide what the member cannot
+// open (null for a SUPERADMIN, who has full access).
 //
 // Front-end teams can pivot off this shape; changing the list is a
 // breaking change to the back-office UI.
@@ -28,6 +30,7 @@ import 'server-only';
 import { NextResponse, type NextRequest } from 'next/server';
 import { requireAdmin } from '@/lib/server/middleware';
 import { enforceAdminRateLimit } from '@/lib/server/middleware/rate-limit-by-userid';
+import { prisma } from '@/lib/server/prisma';
 import { makeRequestContext, withRequestContext } from '@/lib/server/observability/request-context';
 
 const CAPABILITIES_BY_ROLE: Record<'ADMIN' | 'SUPERADMIN', readonly string[]> = {
@@ -37,8 +40,6 @@ const CAPABILITIES_BY_ROLE: Record<'ADMIN' | 'SUPERADMIN', readonly string[]> = 
     'orders:read',
     'withdrawals:read',
     'audit-log:read',
-    'outbox:read',
-    'email-queue:read',
     'rate-limits:read',
   ],
   SUPERADMIN: [
@@ -70,12 +71,21 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
     // contract is enforced by `requireAdmin`; this cast just teaches TS.
     const role = auth.admin.role as 'ADMIN' | 'SUPERADMIN';
 
+    const row =
+      role === 'SUPERADMIN'
+        ? null
+        : await prisma.user.findUnique({
+            where: { id: auth.admin.id },
+            select: { modulePermissions: true },
+          });
+
     return NextResponse.json(
       {
         admin: {
           id: auth.admin.id,
           email: auth.admin.email,
           role,
+          modulePermissions: row?.modulePermissions ?? null,
         },
         can: CAPABILITIES_BY_ROLE[role],
       },

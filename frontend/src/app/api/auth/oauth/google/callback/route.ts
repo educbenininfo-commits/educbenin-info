@@ -168,13 +168,19 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
     // ───── Issue session cookies (mirrors verify-email/route.ts) ──────────
     const u = await prisma.user.findUnique({
       where: { id: userId },
-      select: { id: true, email: true, name: true, tokenVersion: true, role: true },
+      select: { id: true, email: true, name: true, tokenVersion: true, role: true, status: true },
     });
     if (!u) {
       // Defensive — should never happen since we just created/linked.
       await clearEphemeralCookies();
       log.error('oauth.callback: user disappeared after create', { userId });
       return redirectToAuthError('OAUTH_GENERIC', redirectOpts);
+    }
+    // Same rule as password login: a suspended account gets no session.
+    if (u.status === 'SUSPENDED') {
+      await clearEphemeralCookies();
+      log.warn('oauth.callback: suspended account refused', { userId });
+      return redirectToAuthError('ACCOUNT_SUSPENDED', redirectOpts);
     }
     const { accessToken, refreshToken, sessionId } = await issueSessionTokens(
       { id: u.id, email: u.email, tokenVersion: u.tokenVersion },

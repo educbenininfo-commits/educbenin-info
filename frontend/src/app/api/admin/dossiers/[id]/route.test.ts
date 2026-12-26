@@ -57,6 +57,9 @@ function paramsOf(id: string): { params: Promise<{ id: string }> } {
 beforeEach(() => {
   vi.clearAllMocks();
   mockRequireAdmin.mockResolvedValue(adminCtx);
+  prismaMock.user.findUnique.mockResolvedValue({
+    modulePermissions: { dossiers: 'manage', dossiersRejetes: 'manage' },
+  } as never);
   mockRequireSuperadmin.mockResolvedValue(superadminCtx);
   mockRateLimit.mockResolvedValue(null);
   mockVerifyCsrf.mockReturnValue(null);

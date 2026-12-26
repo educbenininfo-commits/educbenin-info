@@ -29,6 +29,7 @@ import { SPECIALTIES } from '@/lib/specialties';
 import type { TeamResponse } from '@/lib/admin-team-api';
 import type { TarifsResponse, TarifBaremeRow } from '@/lib/admin-tarifs-api';
 import { useBackofficeAdmin } from '@/contexts/BackofficeAdminContext';
+import { canOnModule } from '@/lib/backoffice-nav';
 import { fetchMaintenanceState, setMaintenanceMode } from '@/lib/admin-maintenance-api';
 import {
   Activity,
@@ -114,7 +115,10 @@ export default function TableauDeBordPage() {
   // /api/admin/maintenance's own comment for why this bypasses the regular
   // per-module permission grid). Rewritten in front of every public page by
   // middleware.ts, in production only.
-  const { role, email } = useBackofficeAdmin();
+  const viewer = useBackofficeAdmin();
+  const { role, email } = viewer;
+  const canReadDossiers = canOnModule(viewer, 'dossiers', 'read');
+  const canReadRejetes = canOnModule(viewer, 'dossiersRejetes', 'read');
   const live = useLiveVisitors();
   const firstName = email.split('@')[0];
   const isSuperadmin = role === 'SUPERADMIN';
@@ -151,7 +155,9 @@ export default function TableauDeBordPage() {
   // useApi's cache is shared by URL — these two calls hit the exact same
   // cache entries DossiersList/RejectedDossiersList use, so searching from
   // here after having just visited Dossiers (or vice versa) is instant.
-  const { data: summary, loading } = useApi<SummaryResponse>('/api/admin/dossiers/summary');
+  const { data: summary, loading } = useApi<SummaryResponse>('/api/admin/dossiers/summary', {
+    skip: !canReadDossiers,
+  });
   const finance = summary?.finance;
   const money = (n: number | undefined) => (n === undefined ? '—' : fmtF2(n));
 
@@ -162,11 +168,11 @@ export default function TableauDeBordPage() {
   // the other sections are already in-memory arrays, filtered client-side.
   const { data: dossiersRes, loading: dossiersLoading } = useApi<DossiersResponse>(
     '/api/admin/dossiers?stage=all',
-    { skip: !query },
+    { skip: !query || !canReadDossiers },
   );
   const { data: rejetesRes, loading: rejetesLoading } = useApi<DossiersResponse>(
     '/api/admin/dossiers?stage=0',
-    { skip: !query },
+    { skip: !query || !canReadRejetes },
   );
   // 403s silently for a plain ADMIN (Comptes admin is SUPERADMIN-only) — the
   // hook just resolves to `data: null`, so this section of the search simply
@@ -377,171 +383,191 @@ export default function TableauDeBordPage() {
         )}
       </div>
 
-      <div className="dash-kpis">
-        <div id="kpiBlockGeneral">
-          <div className="section-lbl" style={{ marginTop: 0 }}>
-            Vue d&rsquo;ensemble de tous les dossiers
-          </div>
-          <div className="stat-grid kpi-6">
-            {KPI_DEFS.map((k) => {
-              const Icon = k.icon;
-              return (
-                <div key={k.key} className="stat-card">
+      {canReadDossiers ? (
+        <>
+          <div className="dash-kpis">
+            <div id="kpiBlockGeneral">
+              <div className="section-lbl" style={{ marginTop: 0 }}>
+                Vue d&rsquo;ensemble de tous les dossiers
+              </div>
+              <div className="stat-grid kpi-6">
+                {KPI_DEFS.map((k) => {
+                  const Icon = k.icon;
+                  return (
+                    <div key={k.key} className="stat-card">
+                      <div className="top">
+                        <span className="lbl">{k.l}</span>
+                        <span className={`icon-chip ${k.chip}`}>
+                          <Icon />
+                        </span>
+                      </div>
+                      <div className="val">
+                        {loading && !summary ? '—' : (summary?.kpis[k.key] ?? 0)}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+            <div id="kpiBlockFinance">
+              <div className="section-lbl" style={{ marginTop: 0 }}>
+                Suivi financier — interne, non visible du candidat
+              </div>
+              <div className="stat-grid">
+                <div className="stat-card featured">
                   <div className="top">
-                    <span className="lbl">{k.l}</span>
-                    <span className={`icon-chip ${k.chip}`}>
-                      <Icon />
+                    <span className="lbl">Total facturé (6 mois)</span>
+                    <span className="icon-chip">
+                      <Banknote />
                     </span>
                   </div>
-                  <div className="val">
-                    {loading && !summary ? '—' : (summary?.kpis[k.key] ?? 0)}
-                  </div>
+                  <div className="val">{money(finance?.totalFacture)}</div>
                 </div>
-              );
-            })}
-          </div>
-        </div>
-        <div id="kpiBlockFinance">
-          <div className="section-lbl" style={{ marginTop: 0 }}>
-            Suivi financier — interne, non visible du candidat
-          </div>
-          <div className="stat-grid">
-            <div className="stat-card featured">
-              <div className="top">
-                <span className="lbl">Total facturé (6 mois)</span>
-                <span className="icon-chip">
-                  <Banknote />
-                </span>
+                <div className="stat-card">
+                  <div className="top">
+                    <span className="lbl">Total encaissé</span>
+                    <span className="icon-chip success">
+                      <TrendingUp />
+                    </span>
+                  </div>
+                  <div className="val">{money(finance?.totalEncaisse)}</div>
+                </div>
+                <div className="stat-card">
+                  <div className="top">
+                    <span className="lbl">Reste à payer (dossiers ouverts)</span>
+                    <span className="icon-chip warning">
+                      <Wallet />
+                    </span>
+                  </div>
+                  <div className="val">{money(finance?.reste)}</div>
+                </div>
               </div>
-              <div className="val">{money(finance?.totalFacture)}</div>
             </div>
-            <div className="stat-card">
-              <div className="top">
-                <span className="lbl">Total encaissé</span>
-                <span className="icon-chip success">
+          </div>
+
+          <div className="two-col" style={{ marginTop: 22 }}>
+            <div className="panel">
+              <h3>
+                <span className="icon-chip">
                   <TrendingUp />
                 </span>
+                Évolution des encaissements
+              </h3>
+              <div className="sub">
+                Facturé vs. encaissé, 6 derniers mois — survolez pour le détail
               </div>
-              <div className="val">{money(finance?.totalEncaisse)}</div>
+              {finance ? (
+                <FinanceChart months={finance.months} />
+              ) : (
+                <p className="hint">Chargement…</p>
+              )}
             </div>
-            <div className="stat-card">
-              <div className="top">
-                <span className="lbl">Reste à payer (dossiers ouverts)</span>
+            <div className="panel">
+              <h3>
+                <span className="icon-chip gold">
+                  <PieChart />
+                </span>
+                Répartition par moyen de paiement
+              </h3>
+              <div className="sub">Part de l&rsquo;encaissé, 6 derniers mois</div>
+              <div>
+                {(finance?.moyens ?? []).map((m) => (
+                  <div key={m.label} className="paybar-row">
+                    <div className="paybar-top">
+                      <span className="lbl">
+                        <span className="sw" style={{ background: MOYEN_COLORS[m.label] }} />
+                        {m.label}
+                      </span>
+                      <span className="val">{m.pct}%</span>
+                    </div>
+                    <div className="paybar-track">
+                      <div
+                        className="paybar-fill"
+                        style={{ width: `${m.pct}%`, background: MOYEN_COLORS[m.label] }}
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <div className="two-col" style={{ marginTop: 22 }}>
+            <div className="panel">
+              <h3>
                 <span className="icon-chip warning">
-                  <Wallet />
+                  <Clock />
                 </span>
-              </div>
-              <div className="val">{money(finance?.reste)}</div>
+                Dossiers en attente depuis plus de 5 jours
+              </h3>
+              <div className="sub">Nécessitent une action de l&rsquo;équipe</div>
+              {(() => {
+                if (loading && !summary) return <p className="hint">Chargement…</p>;
+                const rows = summary?.enAttente ?? [];
+                if (rows.length === 0) {
+                  return (
+                    <div className="empty-state">
+                      <div className="tile">
+                        <Inbox size={20} />
+                      </div>
+                      <strong>Rien en attente</strong>
+                      Aucun dossier en attente depuis plus de 5 jours.
+                    </div>
+                  );
+                }
+                return rows.map((d) => (
+                  <div key={d.id} className="alert-row">
+                    <span>
+                      {d.reference} · {displayName(d.nom, d.prenom)}
+                    </span>
+                    <span className={`pill ${pillClass(d.stage)}`}>{STAGE_NAMES[d.stage]}</span>
+                  </div>
+                ));
+              })()}
+            </div>
+            <div className="panel">
+              <h3>
+                <span className="icon-chip violet">
+                  <Activity />
+                </span>
+                Activité récente
+              </h3>
+              <div className="sub">Dernières actions du back-office</div>
+              {(() => {
+                if (loading && !summary) return <p className="hint">Chargement…</p>;
+                const rows = summary?.activiteRecente ?? [];
+                if (rows.length === 0) {
+                  return (
+                    <div className="empty-state">
+                      <div className="tile">
+                        <Activity size={20} />
+                      </div>
+                      <strong>Pas encore d&rsquo;activité</strong>
+                      Les dernières actions de l&rsquo;équipe s&rsquo;afficheront ici.
+                    </div>
+                  );
+                }
+                return rows.map((a, i) => (
+                  <div key={`${a.dossierId}-${i}`} className="alert-row">
+                    <span>{a.label}</span>
+                    <span className="pill neutral">{formatRelativeTime(a.at)}</span>
+                  </div>
+                ));
+              })()}
             </div>
           </div>
-        </div>
-      </div>
-
-      <div className="two-col" style={{ marginTop: 22 }}>
+        </>
+      ) : (
         <div className="panel">
-          <h3>
-            <span className="icon-chip">
-              <TrendingUp />
-            </span>
-            Évolution des encaissements
-          </h3>
-          <div className="sub">Facturé vs. encaissé, 6 derniers mois — survolez pour le détail</div>
-          {finance ? <FinanceChart months={finance.months} /> : <p className="hint">Chargement…</p>}
-        </div>
-        <div className="panel">
-          <h3>
-            <span className="icon-chip gold">
-              <PieChart />
-            </span>
-            Répartition par moyen de paiement
-          </h3>
-          <div className="sub">Part de l&rsquo;encaissé, 6 derniers mois</div>
-          <div>
-            {(finance?.moyens ?? []).map((m) => (
-              <div key={m.label} className="paybar-row">
-                <div className="paybar-top">
-                  <span className="lbl">
-                    <span className="sw" style={{ background: MOYEN_COLORS[m.label] }} />
-                    {m.label}
-                  </span>
-                  <span className="val">{m.pct}%</span>
-                </div>
-                <div className="paybar-track">
-                  <div
-                    className="paybar-fill"
-                    style={{ width: `${m.pct}%`, background: MOYEN_COLORS[m.label] }}
-                  />
-                </div>
-              </div>
-            ))}
+          <div className="empty-state">
+            <div className="tile">
+              <Inbox size={20} />
+            </div>
+            <strong>Accès aux dossiers non accordé</strong>
+            Demandez à un super administrateur de vous donner accès aux dossiers.
           </div>
         </div>
-      </div>
-
-      <div className="two-col" style={{ marginTop: 22 }}>
-        <div className="panel">
-          <h3>
-            <span className="icon-chip warning">
-              <Clock />
-            </span>
-            Dossiers en attente depuis plus de 5 jours
-          </h3>
-          <div className="sub">Nécessitent une action de l&rsquo;équipe</div>
-          {(() => {
-            if (loading && !summary) return <p className="hint">Chargement…</p>;
-            const rows = summary?.enAttente ?? [];
-            if (rows.length === 0) {
-              return (
-                <div className="empty-state">
-                  <div className="tile">
-                    <Inbox size={20} />
-                  </div>
-                  <strong>Rien en attente</strong>
-                  Aucun dossier en attente depuis plus de 5 jours.
-                </div>
-              );
-            }
-            return rows.map((d) => (
-              <div key={d.id} className="alert-row">
-                <span>
-                  {d.reference} · {displayName(d.nom, d.prenom)}
-                </span>
-                <span className={`pill ${pillClass(d.stage)}`}>{STAGE_NAMES[d.stage]}</span>
-              </div>
-            ));
-          })()}
-        </div>
-        <div className="panel">
-          <h3>
-            <span className="icon-chip violet">
-              <Activity />
-            </span>
-            Activité récente
-          </h3>
-          <div className="sub">Dernières actions du back-office</div>
-          {(() => {
-            if (loading && !summary) return <p className="hint">Chargement…</p>;
-            const rows = summary?.activiteRecente ?? [];
-            if (rows.length === 0) {
-              return (
-                <div className="empty-state">
-                  <div className="tile">
-                    <Activity size={20} />
-                  </div>
-                  <strong>Pas encore d&rsquo;activité</strong>
-                  Les dernières actions de l&rsquo;équipe s&rsquo;afficheront ici.
-                </div>
-              );
-            }
-            return rows.map((a, i) => (
-              <div key={`${a.dossierId}-${i}`} className="alert-row">
-                <span>{a.label}</span>
-                <span className="pill neutral">{formatRelativeTime(a.at)}</span>
-              </div>
-            ));
-          })()}
-        </div>
-      </div>
+      )}
     </>
   );
 }

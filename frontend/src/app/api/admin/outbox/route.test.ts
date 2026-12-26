@@ -178,6 +178,27 @@ describe('/api/admin/outbox [Wave 1]', () => {
     expect(prismaMock.outboxEvent.findMany).not.toHaveBeenCalled();
   });
 
+  it('is reserved to SUPERADMIN', async () => {
+    prismaMock.outboxEvent.findMany.mockResolvedValue([] as never);
+    await GET(makeGet('http://test/api/admin/outbox'));
+    expect(mockRequireAdmin).toHaveBeenCalledWith('SUPERADMIN');
+  });
+
+  it.each([
+    ['email.password_reset', { to: 'x@test.local', code: 'SECRET99' }],
+    ['email.verification_code', { to: 'x@test.local', code: 'SECRET99' }],
+    ['email.admin_invitation', { to: 'x@test.local', link: 'https://test/invitation/SECRET99' }],
+    ['email.some_future_kind', { to: 'x@test.local', token: 'SECRET99' }],
+  ])('never exposes the secret carried by %s', async (kind, payload) => {
+    prismaMock.outboxEvent.findMany.mockResolvedValue([
+      { ...seedOutbox({ id: 'ob-1', kind }), payload },
+    ] as never);
+    const res = await GET(makeGet('http://test/api/admin/outbox'));
+    const text = await res.text();
+    expect(text).not.toContain('SECRET99');
+    expect(text).toContain('x@test.local');
+  });
+
   it('GET response includes x-request-id header', async () => {
     prismaMock.outboxEvent.findMany.mockResolvedValue([] as never);
     const res = await GET(makeGet('http://test/api/admin/outbox'));

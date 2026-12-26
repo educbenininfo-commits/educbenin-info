@@ -2,7 +2,7 @@ export const runtime = 'nodejs';
 
 import 'server-only';
 import { NextResponse, type NextRequest } from 'next/server';
-import { requireAdmin } from '@/lib/server/middleware';
+import { requireDossierPermission } from '@/lib/server/middleware/require-dossier-permission';
 import { enforceAdminRateLimit } from '@/lib/server/middleware/rate-limit-by-userid';
 import { prisma } from '@/lib/server/prisma';
 import { computeFinance, financeWindowStart } from '@/lib/server/dossiers/finance';
@@ -19,8 +19,10 @@ interface ActivityEvent {
 }
 
 export async function GET(_req: NextRequest): Promise<NextResponse> {
-  const auth = await requireAdmin('ADMIN');
+  const auth = await requireDossierPermission('read');
   if (auth instanceof NextResponse) return auth;
+  const denied = auth.deniedFor(1);
+  if (denied) return denied;
 
   const limited = await enforceAdminRateLimit(auth.admin.id);
   if (limited) return limited;

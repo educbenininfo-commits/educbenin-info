@@ -2,7 +2,7 @@
 //
 // Wave 1 OAuth callback (Plan 02-01) imports redirectToAuthError() to bail out
 // of failed code-exchange / unverified-email / state-mismatch paths to a
-// frontend `/auth/error?code=<CODE>` page. The five UPPERCASE codes here are
+// frontend `/auth/error?code=<CODE>` page. The UPPERCASE codes here are
 // the D-06 contract (CONTEXT.md, locked) — never lowercase, never re-aliased.
 //
 // `isSameOriginNext` is the OAuth `?next=` validator. Pitfall 10 in
@@ -18,7 +18,8 @@ export type OAuthErrorCode =
   | 'OAUTH_STATE_MISMATCH'
   | 'OAUTH_CODE_EXCHANGE_FAILED'
   | 'OAUTH_PROVIDER_DISABLED'
-  | 'OAUTH_GENERIC';
+  | 'OAUTH_GENERIC'
+  | 'ACCOUNT_SUSPENDED';
 
 export const OAUTH_ERROR_CODES: readonly OAuthErrorCode[] = [
   'GOOGLE_EMAIL_NOT_VERIFIED',
@@ -26,6 +27,7 @@ export const OAUTH_ERROR_CODES: readonly OAuthErrorCode[] = [
   'OAUTH_CODE_EXCHANGE_FAILED',
   'OAUTH_PROVIDER_DISABLED',
   'OAUTH_GENERIC',
+  'ACCOUNT_SUSPENDED',
 ] as const;
 
 interface RedirectOpts {

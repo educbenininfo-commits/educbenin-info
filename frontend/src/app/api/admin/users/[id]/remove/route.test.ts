@@ -101,6 +101,21 @@ describe('POST /api/admin/users/[id]/remove', () => {
     expect(prismaMock.user.update).not.toHaveBeenCalled();
   });
 
+  it('also drops the push subscriptions, so a removed member stops receiving dossier alerts', async () => {
+    prismaMock.user.findUnique.mockResolvedValueOnce({
+      id: 'u1',
+      role: 'ADMIN',
+      email: 'a@test.local',
+      name: null,
+      adminLabel: null,
+    } as never);
+    const res = await POST(makeReq('u1'), paramsOf('u1'));
+    expect(res.status).toBe(200);
+    expect(prismaMock.pushSubscription.deleteMany).toHaveBeenCalledWith({
+      where: { userId: 'u1' },
+    });
+  });
+
   it('allows removing a SUPERADMIN when another one exists', async () => {
     prismaMock.user.findUnique.mockResolvedValueOnce({
       id: 'u1',

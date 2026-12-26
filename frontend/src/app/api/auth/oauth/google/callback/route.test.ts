@@ -300,6 +300,28 @@ describe('GET /api/auth/oauth/google/callback', () => {
     expect(mockRecordAdminAuthEvent).not.toHaveBeenCalled();
   });
 
+  it('ACCOUNT_SUSPENDED: a suspended account gets no session through Google', async () => {
+    await seedCookie('app-oauth-state', STATE);
+    await seedCookie('app-oauth-pkce', PKCE);
+
+    prismaMock.oAuthAccount.findUnique.mockResolvedValue({ userId: 'u-admin' } as never);
+    prismaMock.user.findUnique.mockResolvedValueOnce({
+      id: 'u-admin',
+      email: 'admin@b.com',
+      name: 'Admin One',
+      tokenVersion: 0,
+      role: 'ADMIN',
+      status: 'SUSPENDED',
+    } as never);
+
+    const res = await GET(makeReq({ code: 'c', state: STATE }));
+    expect(res.status).toBe(302);
+    expect(res.headers.get('location')).toContain('/auth/error?code=ACCOUNT_SUSPENDED');
+    expect(mockSetAuthCookies).not.toHaveBeenCalled();
+    expect(mockRecordAdminAuthEvent).not.toHaveBeenCalled();
+    expect(prismaMock.user.findUnique.mock.calls[0]?.[0]?.select).toMatchObject({ status: true });
+  });
+
   it('ADMIN via Google: records the admin auth event (login)', async () => {
     await seedCookie('app-oauth-state', STATE);
     await seedCookie('app-oauth-pkce', PKCE);

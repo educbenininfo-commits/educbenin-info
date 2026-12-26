@@ -21,6 +21,9 @@
 // targetId, metadata, ip, userAgent, createdAt) — admins need everything
 // during incident response.
 //
+// Dossier rows hold candidates' data (before/after values), so they follow the
+// actor's "Dossiers" / "Dossiers rejetés" levels like the dossiers themselves.
+//
 // Rate-limited per-userId (D-ADMIN-05 / T-03-03-04) so a polling UI can't
 // burn the back-office's request budget.
 export const runtime = 'nodejs';
@@ -29,6 +32,7 @@ import 'server-only';
 import { NextResponse, type NextRequest } from 'next/server';
 import type { Prisma } from '@prisma/client';
 import { requireAdmin } from '@/lib/server/middleware';
+import { hasDossierLevel } from '@/lib/server/middleware/require-dossier-permission';
 import { prisma } from '@/lib/server/prisma';
 import { clampLimit, cursorWhere, buildPage, decodeCursor } from '@/lib/server/pagination/paginate';
 import { enforceAdminRateLimit } from '@/lib/server/middleware/rate-limit-by-userid';
@@ -59,6 +63,32 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
     const until = parseDate(url.searchParams.get('until'));
     const cursor = decodeCursor(url.searchParams.get('cursor'));
 
+    let hideDossiers = false;
+    if (auth.admin.role !== 'SUPERADMIN') {
+      const row = await prisma.user.findUnique({
+        where: { id: auth.admin.id },
+        select: { modulePermissions: true },
+      });
+      const canRead = (moduleKey: 'dossiers' | 'dossiersRejetes') =>
+        hasDossierLevel(auth.admin.role, row?.modulePermissions, moduleKey, 'read');
+      const canReadAll = canRead('dossiers') && canRead('dossiersRejetes');
+
+      if (targetType === 'Dossier' && targetId && !canReadAll) {
+        const dossier = await prisma.dossier.findUnique({
+          where: { id: targetId },
+          select: { stage: true },
+        });
+        if (!dossier || !canRead(dossier.stage === 0 ? 'dossiersRejetes' : 'dossiers')) {
+          return NextResponse.json(
+            { error: 'MODULE_PERMISSION_REQUIRED', message: 'Insufficient module permission' },
+            { status: 403 },
+          );
+        }
+      } else {
+        hideDossiers = !canReadAll;
+      }
+    }
+
     const createdAtFilter: Prisma.DateTimeFilter | undefined =
       since || until
         ? {
@@ -74,6 +104,9 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
       ...(targetId ? { targetId } : {}),
       ...(createdAtFilter ? { createdAt: createdAtFilter } : {}),
       ...cursorWhere(cursor),
+      ...(hideDossiers
+        ? { AND: [{ OR: [{ targetType: null }, { targetType: { not: 'Dossier' } }] }] }
+        : {}),
     };
 
     const rows = await prisma.adminAction.findMany({

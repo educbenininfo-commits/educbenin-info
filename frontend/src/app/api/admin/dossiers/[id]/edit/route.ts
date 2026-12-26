@@ -11,7 +11,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { z } from 'zod';
 import type { Prisma } from '@prisma/client';
 import { verifyCsrf } from '@/lib/server/auth';
-import { requireAdmin } from '@/lib/server/middleware';
+import { requireDossierPermission } from '@/lib/server/middleware/require-dossier-permission';
 import { enforceAdminRateLimit } from '@/lib/server/middleware/rate-limit-by-userid';
 import { prisma } from '@/lib/server/prisma';
 import { logAdminAction } from '@/lib/server/admin/audit';
@@ -60,7 +60,7 @@ export async function PATCH(
   const csrfFail = verifyCsrf(req);
   if (csrfFail) return csrfFail;
 
-  const auth = await requireAdmin('ADMIN');
+  const auth = await requireDossierPermission('manage');
   if (auth instanceof NextResponse) return auth;
 
   const limited = await enforceAdminRateLimit(auth.admin.id);
@@ -81,11 +81,14 @@ export async function PATCH(
       nationalite: true,
       specialtyCodes: true,
       authFormData: true,
+      stage: true,
     },
   });
   if (!current) {
     return NextResponse.json({ error: 'DOSSIER_NOT_FOUND' }, { status: 404 });
   }
+  const denied = auth.deniedFor(current.stage);
+  if (denied) return denied;
 
   const { authFormData: authFormPatch, ...topLevel } = parsed.data;
 

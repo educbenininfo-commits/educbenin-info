@@ -8,13 +8,16 @@ export const runtime = 'nodejs';
 import 'server-only';
 import { NextResponse, type NextRequest } from 'next/server';
 import { z } from 'zod';
-import { requireAuth } from '@/lib/server/middleware';
+import { requireAdmin } from '@/lib/server/middleware';
 import { verifyCsrf } from '@/lib/server/auth';
 import { prisma } from '@/lib/server/prisma';
 import { makeRequestContext, withRequestContext } from '@/lib/server/observability/request-context';
 
 const Body = z.object({
-  endpoint: z.string().url(),
+  endpoint: z
+    .string()
+    .url()
+    .refine((u) => u.startsWith('https://')),
   keys: z.object({
     p256dh: z.string().min(1),
     auth: z.string().min(1),
@@ -27,7 +30,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     const csrfFail = verifyCsrf(req);
     if (csrfFail) return csrfFail;
 
-    const auth = await requireAuth();
+    const auth = await requireAdmin('ADMIN');
     if (auth instanceof NextResponse) return auth;
 
     const parsed = Body.safeParse(await req.json().catch(() => null));

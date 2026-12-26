@@ -17,6 +17,8 @@ import { ListGridToggle, type ViewMode } from '@/components/backoffice/ListGridT
 import { StatCard } from '@/components/backoffice/StatCard';
 import { DateRangeFilter } from '@/components/backoffice/DateRangeFilter';
 import { DATE_RANGE_LABELS, inDateRange, type DateRangePreset } from '@/lib/date-range';
+import { useBackofficeAdmin } from '@/contexts/BackofficeAdminContext';
+import { canOnModule } from '@/lib/backoffice-nav';
 import { DossierModal } from './DossierModal';
 
 function subLabel(d: DossierListItem): string {
@@ -29,6 +31,7 @@ interface DossiersResponse {
 }
 
 export function RejectedDossiersList() {
+  const canRestore = canOnModule(useBackofficeAdmin(), 'dossiersRejetes', 'manage');
   const searchParams = useSearchParams();
   const query = searchParams.get('q') ?? '';
   const [restoringId, setRestoringId] = useState<string | null>(null);
@@ -71,8 +74,8 @@ export function RejectedDossiersList() {
   const restoreButton = (d: DossierListItem) => (
     <button
       type="button"
-      className={`btn btn-outline btn-sm${restoringId === d.id ? ' is-disabled' : ''}`}
-      disabled={restoringId === d.id}
+      className={`btn btn-outline btn-sm${!canRestore || restoringId === d.id ? ' is-disabled' : ''}`}
+      disabled={!canRestore || restoringId === d.id}
       onClick={(e) => {
         e.stopPropagation();
         void handleRestore(d.id);

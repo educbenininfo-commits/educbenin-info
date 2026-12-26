@@ -5,6 +5,7 @@ import { lookupDossier, uploadFiche, type LookupResult } from '@/lib/dossiers-pu
 import { CountryPhoneInput } from '@/components/forms/CountryPhoneInput';
 import { UploadHint } from '@/components/forms/UploadHint';
 import { formatRelativeTime } from '@/lib/dossiers-data';
+import { trackingStageState, type TrackingStageState } from '@/lib/tracking-stage';
 
 // DESIGN-SPEC.md section "3. Suivre mon dossier" + educbenin-prototype.html
 // (#trackPick / #timeline / renderTimeline). The prototype's own demo state
@@ -51,13 +52,7 @@ const STAGES: { t: string; d: ReactNode }[] = [
   },
 ];
 
-function stateOf(stageNum: number, active: number): 'done' | 'now' | 'next' {
-  if (stageNum < active) return 'done';
-  if (stageNum === active) return 'now';
-  return 'next';
-}
-
-const STATE_LABEL: Record<'done' | 'now' | 'next', string> = {
+const STATE_LABEL: Record<TrackingStageState, string> = {
   done: 'Terminé',
   now: 'En cours',
   next: 'À venir',
@@ -177,7 +172,7 @@ export function TrackingDemo() {
           ) : (
             STAGES.map((stage, i) => {
               const n = i + 1;
-              const state = stateOf(n, active);
+              const state = trackingStageState(n, active);
               return (
                 <div key={stage.t} className="tl-row">
                   <div className="tl-node">

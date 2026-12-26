@@ -32,6 +32,9 @@ function makeReq(qs = ''): NextRequest {
 beforeEach(() => {
   vi.clearAllMocks();
   mockRequireAdmin.mockResolvedValue(adminCtx);
+  prismaMock.user.findUnique.mockResolvedValue({
+    modulePermissions: { dossiers: 'manage', dossiersRejetes: 'manage' },
+  } as never);
   mockRateLimit.mockResolvedValue(null);
   prismaMock.dossier.findMany.mockResolvedValue([] as never);
   vi.mocked(prismaMock.dossier.groupBy).mockResolvedValue([] as never);

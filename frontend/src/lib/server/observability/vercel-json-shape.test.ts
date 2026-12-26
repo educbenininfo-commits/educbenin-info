@@ -8,11 +8,17 @@
 // Once GREEN, this test guards against route-rename / schedule-drift
 // regressions where a developer renames a cron route file but forgets
 // vercel.json (or vice versa).
-import { describe, it, expect } from 'vitest';
+import '@/test-utils/prisma-mock';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import { readFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
 import fg from 'fast-glob';
+import { NextRequest } from 'next/server';
+
+vi.mock('@/lib/server/redis', () => ({ redis: null }));
+
+afterEach(() => vi.unstubAllEnvs());
 
 // frontend/src/lib/server/observability/ → frontend/ is 4 levels up.
 const here = dirname(fileURLToPath(import.meta.url));
@@ -61,6 +67,25 @@ describe('vercel.json schema (CRON-07, D-20)', () => {
         `vercel.json declares /api/cron/${name} but no route.ts found`,
       ).toBe(true);
     }
+  });
+
+  // Vercel Cron invokes the path with GET: a POST-only route answers 405 and
+  // the job silently never runs.
+  it.each([
+    'email-job-purge',
+    'email-queue-drain',
+    'order-expiration',
+    'outbox-drain',
+    'verification-cleanup',
+    'webhook-log-purge',
+  ])('/api/cron/%s answers GET and still requires CRON_SECRET', async (name) => {
+    vi.stubEnv('CRON_SECRET', 'x'.repeat(32));
+    const route = (await import(`../../../app/api/cron/${name}/route.ts`)) as {
+      GET?: (req: NextRequest) => Promise<Response>;
+    };
+    expect(route.GET).toBeTypeOf('function');
+    const res = await route.GET!(new NextRequest(`http://test/api/cron/${name}`));
+    expect(res.status).toBe(401);
   });
 
   it('declares schedules for the 6 canonical crons (Phase 5 + post-audit)', () => {

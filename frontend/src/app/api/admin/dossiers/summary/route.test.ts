@@ -25,6 +25,9 @@ function makeReq(): NextRequest {
 beforeEach(() => {
   vi.clearAllMocks();
   mockRequireAdmin.mockResolvedValue(adminCtx);
+  prismaMock.user.findUnique.mockResolvedValue({
+    modulePermissions: { dossiers: 'manage', dossiersRejetes: 'manage' },
+  } as never);
   mockRateLimit.mockResolvedValue(null);
   // Finance queries (6-month window + open dossiers) default to no rows.
   prismaMock.dossier.findMany.mockResolvedValue([] as never);

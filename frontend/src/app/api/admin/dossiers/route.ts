@@ -3,7 +3,7 @@ export const runtime = 'nodejs';
 import 'server-only';
 import { NextResponse, type NextRequest } from 'next/server';
 import { z } from 'zod';
-import { requireAdmin } from '@/lib/server/middleware';
+import { requireDossierPermission } from '@/lib/server/middleware/require-dossier-permission';
 import { enforceAdminRateLimit } from '@/lib/server/middleware/rate-limit-by-userid';
 import { prisma } from '@/lib/server/prisma';
 
@@ -14,7 +14,7 @@ const Query = z.object({
 });
 
 export async function GET(req: NextRequest): Promise<NextResponse> {
-  const auth = await requireAdmin('ADMIN');
+  const auth = await requireDossierPermission('read');
   if (auth instanceof NextResponse) return auth;
 
   const limited = await enforceAdminRateLimit(auth.admin.id);
@@ -30,6 +30,9 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
   }
 
   const stageFilter = parsed.data.stage;
+  const denied = auth.deniedFor(stageFilter === '0' ? 0 : 1);
+  if (denied) return denied;
+
   const ecoleFilter = parsed.data.ecoleId === 'all' ? {} : { ecoleId: parsed.data.ecoleId };
   const where = {
     ...(stageFilter === 'all' ? { stage: { gte: 1 } } : { stage: Number(stageFilter) }),

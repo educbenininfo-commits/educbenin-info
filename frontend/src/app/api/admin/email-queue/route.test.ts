@@ -176,6 +176,47 @@ describe('/api/admin/email-queue [Wave 1]', () => {
   });
 });
 
+describe('access level', () => {
+  it('masks the code and the link in the preview', async () => {
+    const { resetPasswordEmail, adminInvitationEmail } =
+      await import('@/lib/server/auth/email-templates');
+    const base = {
+      to: 'x@test.local',
+      subject: 's',
+      status: 'SENT',
+      attempts: 1,
+      lastError: null,
+      scheduledAt: new Date(),
+      sentAt: null,
+      createdAt: new Date(),
+    };
+    prismaMock.emailJob.findMany.mockResolvedValue([
+      {
+        ...base,
+        id: 'e1',
+        html: resetPasswordEmail({ email: 'x@test.local', code: 'SECRET99' }).html,
+      },
+      {
+        ...base,
+        id: 'e2',
+        html: adminInvitationEmail({
+          email: 'x@test.local',
+          link: 'https://t.co/SECRET99',
+          roleLabel: 'X',
+        }).html,
+      },
+    ] as never);
+    const res = await GET(new NextRequest('http://test/api/admin/email-queue'));
+    expect(await res.text()).not.toContain('SECRET99');
+  });
+
+  it('is reserved to SUPERADMIN (queued emails carry reset codes)', async () => {
+    prismaMock.emailJob.findMany.mockResolvedValue([] as never);
+    await GET(new NextRequest('http://test/api/admin/email-queue'));
+    expect(vi.mocked(requireAdmin)).toHaveBeenCalledWith('SUPERADMIN');
+  });
+});
+
 describe('source invariants', () => {
   it("route source contains runtime='nodejs' and withRequestContext", () => {
     const src = fs.readFileSync(path.join(__dirname, 'route.ts'), 'utf8');

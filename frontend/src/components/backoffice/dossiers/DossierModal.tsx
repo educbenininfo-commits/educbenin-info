@@ -20,6 +20,7 @@ import {
 import { findCountry } from '@/lib/countries';
 import { CountryPhoneInput } from '@/components/forms/CountryPhoneInput';
 import { useBackofficeAdmin } from '@/contexts/BackofficeAdminContext';
+import { canOnModule } from '@/lib/backoffice-nav';
 import {
   fetchDossierDetail,
   updateDossierPayment,
@@ -203,7 +204,8 @@ export function DossierModal({
   const [deleteBusy, setDeleteBusy] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const recepisseInputRef = useRef<HTMLInputElement>(null);
-  const { role: myRole } = useBackofficeAdmin();
+  const viewer = useBackofficeAdmin();
+  const myRole = viewer.role;
   const isSuperadmin = myRole === 'SUPERADMIN';
 
   async function load() {
@@ -251,14 +253,23 @@ export function DossierModal({
     );
   }
 
+  // "Lecture seule" members can open the file but not act on it (the API
+  // refuses it too).
+  const canManage = canOnModule(
+    viewer,
+    dossier.stage === 0 ? 'dossiersRejetes' : 'dossiers',
+    'manage',
+  );
   const authSend = authSendButtonState(dossier);
+  if (!canManage) authSend.enabled = false;
   const fiche = ficheButtonState(dossier);
   const recepisse = recepisseButtonState(dossier);
-  const canReject = dossier.stage >= 1 && dossier.stage <= 4;
-  const canRestore = dossier.stage === 0;
-  const canAdvance = dossier.stage >= 1 && dossier.stage <= 4;
-  const canRetreat = dossier.stage >= 2 && dossier.stage <= 5;
-  const canSendCorrection = dossier.stage === 1 || dossier.stage === 2;
+  if (!canManage && recepisse.mode === 'add') recepisse.enabled = false;
+  const canReject = canManage && dossier.stage >= 1 && dossier.stage <= 4;
+  const canRestore = canManage && dossier.stage === 0;
+  const canAdvance = canManage && dossier.stage >= 1 && dossier.stage <= 4;
+  const canRetreat = canManage && dossier.stage >= 2 && dossier.stage <= 5;
+  const canSendCorrection = canManage && (dossier.stage === 1 || dossier.stage === 2);
   const isPendingCandidate =
     dossier.stage === 2 && Boolean(dossier.authSentAt) && !dossier.authSubmittedAt;
   const totalDue = dossier.montant + (dossier.montantSupplement ?? 0);
@@ -592,7 +603,8 @@ export function DossierModal({
             <div className="actions-grid">
               <button
                 type="button"
-                className="btn btn-outline btn-sm"
+                className={`btn btn-outline btn-sm${canManage ? '' : ' is-disabled'}`}
+                disabled={!canManage}
                 title="Corriger une information saisie par le candidat."
                 onClick={startEditing}
               >
@@ -991,6 +1003,7 @@ export function DossierModal({
                       type="number"
                       step={1000}
                       value={payeInput}
+                      disabled={!canManage}
                       onChange={(e) => setPayeInput(e.target.value)}
                       onBlur={() => void commitPaye()}
                     />
@@ -1001,6 +1014,7 @@ export function DossierModal({
                     <label>Moyen de paiement</label>
                     <select
                       value={dossier.moyen}
+                      disabled={!canManage}
                       onChange={(e) => void handleMoyenChange(e.target.value)}
                     >
                       <option>Non renseigné</option>
@@ -1041,6 +1055,7 @@ export function DossierModal({
                 <textarea
                   placeholder="Ajouter un commentaire visible par le candidat…"
                   value={publicComment}
+                  disabled={!canManage}
                   onChange={(e) => setPublicComment(e.target.value)}
                   style={{
                     width: '100%',
@@ -1079,6 +1094,7 @@ export function DossierModal({
                 <textarea
                   placeholder="Ajouter une note interne (non visible du candidat)…"
                   value={internalComment}
+                  disabled={!canManage}
                   onChange={(e) => setInternalComment(e.target.value)}
                   style={{
                     width: '100%',

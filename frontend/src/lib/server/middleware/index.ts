@@ -44,7 +44,7 @@ export interface OrgContext extends AuthContext {
  * `AuthContext` on success, or a 401 NextResponse on failure.
  *
  * The DB re-query blocks stale-JWT bypass (deleted accounts, bumped
- * tokenVersion).
+ * tokenVersion, suspended accounts).
  */
 export async function requireAuth(authHeader?: string | null): Promise<AuthContext | NextResponse> {
   const store = await cookies();
@@ -65,13 +65,16 @@ export async function requireAuth(authHeader?: string | null): Promise<AuthConte
   const payloadVersion = payload.tokenVersion ?? 0;
   const user = await prisma.user.findUnique({
     where: { id: payload.sub },
-    select: { id: true, email: true, tokenVersion: true },
+    select: { id: true, email: true, tokenVersion: true, status: true },
   });
   if (!user) {
     return NextResponse.json({ error: 'Account not found' }, { status: 401 });
   }
   if (user.tokenVersion !== payloadVersion) {
     return NextResponse.json({ error: 'Session expired' }, { status: 401 });
+  }
+  if (user.status === 'SUSPENDED') {
+    return NextResponse.json({ error: 'ACCOUNT_SUSPENDED' }, { status: 401 });
   }
   return { user: { sub: user.id, email: user.email } };
 }
@@ -96,10 +99,10 @@ export async function optionalAuth(authHeader?: string | null): Promise<AuthCont
   const user = await prisma.user
     .findUnique({
       where: { id: payload.sub },
-      select: { id: true, email: true, tokenVersion: true },
+      select: { id: true, email: true, tokenVersion: true, status: true },
     })
     .catch(() => null);
-  if (!user || user.tokenVersion !== payloadVersion) return null;
+  if (!user || user.tokenVersion !== payloadVersion || user.status === 'SUSPENDED') return null;
   return { user: { sub: user.id, email: user.email } };
 }
 

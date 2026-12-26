@@ -3,12 +3,13 @@
 // The callback (frontend/src/app/api/auth/oauth/google/callback/route.ts)
 // builds redirects via `redirectToAuthError(code)` in
 // frontend/src/lib/server/oauth/error-redirect.ts. That helper hard-codes
-// `/auth/error?code=<CODE>` with five UPPERCASE codes (D-06 contract):
+// `/auth/error?code=<CODE>` with UPPERCASE codes (D-06 contract):
 //   GOOGLE_EMAIL_NOT_VERIFIED
 //   OAUTH_STATE_MISMATCH
 //   OAUTH_CODE_EXCHANGE_FAILED
 //   OAUTH_PROVIDER_DISABLED
 //   OAUTH_GENERIC
+//   ACCOUNT_SUSPENDED
 //
 // Unknown / missing codes fall back to a generic message.
 'use client';
@@ -26,6 +27,7 @@ const ERROR_MESSAGES: Record<string, string> = {
   OAUTH_PROVIDER_DISABLED:
     'La connexion via Google n’est pas activée sur ce serveur. Contactez le support.',
   OAUTH_GENERIC: 'Une erreur inattendue est survenue pendant la connexion. Réessayez.',
+  ACCOUNT_SUSPENDED: 'Ce compte est suspendu. Contactez un super administrateur.',
 };
 
 function AuthErrorBody() {

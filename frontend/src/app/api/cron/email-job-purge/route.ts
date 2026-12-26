@@ -55,3 +55,6 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     );
   });
 }
+
+// Vercel Cron calls this path with GET; POST stays available for manual runs.
+export { POST as GET };

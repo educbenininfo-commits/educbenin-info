@@ -3,7 +3,8 @@ export const runtime = 'nodejs';
 import 'server-only';
 import { NextResponse, type NextRequest } from 'next/server';
 import { z } from 'zod';
-import { requireAdmin, requireSuperadmin } from '@/lib/server/middleware';
+import { requireSuperadmin } from '@/lib/server/middleware';
+import { requireDossierPermission } from '@/lib/server/middleware/require-dossier-permission';
 import { enforceAdminRateLimit } from '@/lib/server/middleware/rate-limit-by-userid';
 import { prisma } from '@/lib/server/prisma';
 import { verifyCsrf } from '@/lib/server/auth';
@@ -15,7 +16,7 @@ export async function GET(
   req: NextRequest,
   ctx: { params: Promise<{ id: string }> },
 ): Promise<NextResponse> {
-  const auth = await requireAdmin('ADMIN');
+  const auth = await requireDossierPermission('read');
   if (auth instanceof NextResponse) return auth;
 
   const limited = await enforceAdminRateLimit(auth.admin.id);
@@ -29,6 +30,8 @@ export async function GET(
   if (!dossier) {
     return NextResponse.json({ error: 'DOSSIER_NOT_FOUND' }, { status: 404 });
   }
+  const denied = auth.deniedFor(dossier.stage);
+  if (denied) return denied;
 
   return NextResponse.json({ dossier: await withSignedFileUrls(dossier) });
 }
@@ -47,7 +50,7 @@ export async function PATCH(
   const csrfFail = verifyCsrf(req);
   if (csrfFail) return csrfFail;
 
-  const auth = await requireAdmin('ADMIN');
+  const auth = await requireDossierPermission('manage');
   if (auth instanceof NextResponse) return auth;
 
   const limited = await enforceAdminRateLimit(auth.admin.id);
@@ -61,11 +64,13 @@ export async function PATCH(
 
   const current = await prisma.dossier.findUnique({
     where: { id },
-    select: { montant: true, montantSupplement: true },
+    select: { stage: true, montant: true, montantSupplement: true },
   });
   if (!current) {
     return NextResponse.json({ error: 'DOSSIER_NOT_FOUND' }, { status: 404 });
   }
+  const denied = auth.deniedFor(current.stage);
+  if (denied) return denied;
 
   const { montant, montantSupplement, paye, moyen } = parsed.data;
   const data: Record<string, unknown> = {};

@@ -4,7 +4,7 @@ import { useState, useEffect, Fragment } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ChevronsLeft, ChevronsRight, ExternalLink, Globe, ArrowRight, X } from 'lucide-react';
-import { BACKOFFICE_NAV } from '@/lib/backoffice-nav';
+import { visibleNav } from '@/lib/backoffice-nav';
 import { useDossiersUnreadCount } from '@/lib/useDossiersUnreadCount';
 import { useBackofficeAdmin } from '@/contexts/BackofficeAdminContext';
 import { EducBeninLogo } from '@/components/theme/EducBeninLogo';
@@ -18,8 +18,7 @@ export function BackofficeSidebar({
 }) {
   const pathname = usePathname();
   const dossiersUnread = useDossiersUnreadCount();
-  const { role } = useBackofficeAdmin();
-  const navItems = BACKOFFICE_NAV.filter((item) => !item.superadminOnly || role === 'SUPERADMIN');
+  const navItems = visibleNav(useBackofficeAdmin());
 
   const [collapsedPref, setCollapsedPref] = useState(false);
   // Phones only ever see the sidebar as a full-width drawer: the icon-only

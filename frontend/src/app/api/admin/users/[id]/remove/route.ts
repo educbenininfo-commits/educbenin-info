@@ -77,6 +77,7 @@ export async function POST(
         },
       });
       await tx.oAuthAccount.deleteMany({ where: { userId: id } });
+      await tx.pushSubscription.deleteMany({ where: { userId: id } });
       await tx.session.updateMany({
         where: { userId: id, revokedAt: null },
         data: { revokedAt: new Date() },

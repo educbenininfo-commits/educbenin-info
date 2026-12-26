@@ -8,8 +8,7 @@
 //   - vi.mock('@/lib/server/middleware/rate-limit-by-userid') so the rate
 //     limiter is a no-op by default (per-test override surfaces 429 path)
 //
-// No prismaMock import needed — this route hits no Prisma model directly
-// (requireAdmin does the user re-query, which is mocked away here).
+import { prismaMock } from '@/test-utils/prisma-mock';
 import { mockNextCookies } from '@/test-utils/mock-cookies';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import fs from 'node:fs';
@@ -53,8 +52,11 @@ beforeEach(() => {
 });
 
 describe('GET /api/admin/me [Wave 1]', () => {
-  it('GET returns role + capability list for ADMIN (8-item exact list)', async () => {
+  it('GET returns role + capability list for ADMIN (6-item exact list)', async () => {
     mockRequireAdmin.mockResolvedValueOnce(adminCtx);
+    prismaMock.user.findUnique.mockResolvedValueOnce({
+      modulePermissions: { dossiers: 'read' },
+    } as never);
     const res = await GET(makeGet());
     expect(res.status).toBe(200);
     const body = await res.json();
@@ -62,6 +64,7 @@ describe('GET /api/admin/me [Wave 1]', () => {
       id: 'admin-1',
       email: 'admin@test.local',
       role: 'ADMIN',
+      modulePermissions: { dossiers: 'read' },
     });
     expect(body.can).toEqual([
       'users:read',
@@ -69,11 +72,9 @@ describe('GET /api/admin/me [Wave 1]', () => {
       'orders:read',
       'withdrawals:read',
       'audit-log:read',
-      'outbox:read',
-      'email-queue:read',
       'rate-limits:read',
     ]);
-    expect(body.can).toHaveLength(8);
+    expect(body.can).toHaveLength(6);
   });
 
   it('GET returns broader capability list for SUPERADMIN including users:role and withdrawals:cancel', async () => {
@@ -85,6 +86,7 @@ describe('GET /api/admin/me [Wave 1]', () => {
       id: 'super-1',
       email: 'super@test.local',
       role: 'SUPERADMIN',
+      modulePermissions: null,
     });
     expect(body.can).toContain('users:role');
     expect(body.can).toContain('withdrawals:cancel');

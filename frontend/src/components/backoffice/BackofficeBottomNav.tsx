@@ -7,7 +7,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useDossiersUnreadCount } from '@/lib/useDossiersUnreadCount';
 import { useBackofficeAdmin } from '@/contexts/BackofficeAdminContext';
 import { FolderOpen, FolderX, LayoutGrid, LogOut, Menu, Settings } from 'lucide-react';
-import { BACKOFFICE_NAV } from '@/lib/backoffice-nav';
+import { visibleNav } from '@/lib/backoffice-nav';
 
 // BO_BOTTOM_NAV / BO_MORE_ITEMS — educbenin-prototype.html, extended by
 // 16-menu-mobile-bandeau.md. "Se déconnecter" calls the real
@@ -38,13 +38,12 @@ export function BackofficeBottomNav() {
   const router = useRouter();
   const { logout } = useAuth();
   const dossiersUnread = useDossiersUnreadCount();
-  const { role } = useBackofficeAdmin();
+  const nav = visibleNav(useBackofficeAdmin());
+  const allowedKeys = nav.map((item) => item.key);
 
-  const sheetGroup1 = BACKOFFICE_NAV.filter((item) => SHEET_GROUP_1_KEYS.includes(item.key));
-  const sheetGroup2 = BACKOFFICE_NAV.filter((item) => SHEET_GROUP_2_KEYS.includes(item.key));
-  const sheetSuperadmin = BACKOFFICE_NAV.filter(
-    (item) => item.superadminOnly && role === 'SUPERADMIN',
-  );
+  const sheetGroup1 = nav.filter((item) => SHEET_GROUP_1_KEYS.includes(item.key));
+  const sheetGroup2 = nav.filter((item) => SHEET_GROUP_2_KEYS.includes(item.key));
+  const sheetSuperadmin = nav.filter((item) => item.superadminOnly);
 
   async function handleLogout() {
     setOpen(false);
@@ -55,7 +54,7 @@ export function BackofficeBottomNav() {
   return (
     <>
       <nav className="bo-bottomnav">
-        {BOTTOM_ITEMS.map((item) => (
+        {BOTTOM_ITEMS.filter((item) => allowedKeys.includes(item.key)).map((item) => (
           <Link
             key={item.key}
             href={item.href}
@@ -84,7 +83,7 @@ export function BackofficeBottomNav() {
           </span>
           <span className="lbl">Menu</span>
         </button>
-        {BOTTOM_ITEMS_AFTER_MORE.map((item) => (
+        {BOTTOM_ITEMS_AFTER_MORE.filter((item) => allowedKeys.includes(item.key)).map((item) => (
           <Link
             key={item.key}
             href={item.href}
