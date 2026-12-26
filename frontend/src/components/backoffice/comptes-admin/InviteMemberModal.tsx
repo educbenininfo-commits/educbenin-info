@@ -1,5 +1,6 @@
 'use client';
 
+import { X } from 'lucide-react';
 import { useState } from 'react';
 import {
   MODULE_KEYS,
@@ -78,8 +79,8 @@ export function InviteMemberModal({
       <div className="modal">
         <div className="modal-head">
           <h3>Inviter un membre</h3>
-          <button type="button" className="x" onClick={onClose}>
-            ×
+          <button type="button" className="x" onClick={onClose} aria-label="Fermer">
+            <X size={18} className="i" aria-hidden="true" />
           </button>
         </div>
         <form onSubmit={handleSubmit}>

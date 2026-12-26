@@ -13,7 +13,15 @@ import { DisclaimerBar } from '@/components/public/DisclaimerBar';
 import { PublicFooter } from '@/components/public/PublicFooter';
 import { SimpleHero } from '@/components/public/SimpleHero';
 import { HeroPanel } from '@/components/public/HeroPanel';
-import { BellRing, FileCheck2, GraduationCap, School } from 'lucide-react';
+import {
+  ArrowRight,
+  BellRing,
+  FileCheck2,
+  GraduationCap,
+  Info,
+  MessageCircle,
+  School,
+} from 'lucide-react';
 import { SuggestionForm } from '@/components/public/SuggestionForm';
 import { type CategorieDetail } from '@/lib/server/schools/queries';
 import {
@@ -112,7 +120,9 @@ export default async function EcoleInmesPage() {
 
           {ecole.lienWhatsappGeneral && (
             <div className="wa-btn" style={{ marginTop: 20, maxWidth: 420 }}>
-              <span className="ic">✆</span>
+              <span className="ic">
+                <MessageCircle size={18} className="i" aria-hidden="true" />
+              </span>
               <a href={ecole.lienWhatsappGeneral} target="_blank" rel="noopener noreferrer">
                 Communauté {ecole.nom} générale
                 <small>Tous candidats, Cycle I et Cycle II</small>
@@ -121,7 +131,9 @@ export default async function EcoleInmesPage() {
           )}
 
           <div className="callout info" style={{ marginTop: 20 }}>
-            <span className="icn">ⓘ</span>
+            <span className="icn">
+              <Info size={17} className="i" aria-hidden="true" />
+            </span>
             <span>
               D&rsquo;autres filières de l&rsquo;INMeS seront ajoutées dès qu&rsquo;elles seront
               confirmées. <a href="#suggestion">Suggérez la vôtre</a> si elle n&rsquo;apparaît pas
@@ -173,11 +185,11 @@ function CycleCard({
           className="pill neutral"
           style={{ display: 'inline-block' }}
         >
-          ✆ {waLabel}
+          <MessageCircle size={16} className="i" aria-hidden="true" /> {waLabel}
         </a>
       )}
       <Link href={href} className="cta" style={{ marginTop: 'auto', display: 'inline-block' }}>
-        Faire ma demande →
+        Faire ma demande <ArrowRight size={16} className="i" aria-hidden="true" />
       </Link>
     </div>
   );

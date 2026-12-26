@@ -1,5 +1,6 @@
 'use client';
 
+import { Check, Info } from 'lucide-react';
 import { useId, useState } from 'react';
 import { parsePhoneNumberFromString } from 'libphonenumber-js';
 import { CountryPhoneInput } from '@/components/forms/CountryPhoneInput';
@@ -84,7 +85,9 @@ export function SuggestionForm({
   if (submitted) {
     return (
       <div id={id} className="confirm-panel">
-        <div className="ok-badge">✓</div>
+        <div className="ok-badge">
+          <Check size={26} className="i" aria-hidden="true" />
+        </div>
         <h3>Suggestion bien reçue</h3>
         <p style={{ color: 'var(--prod-ink-muted)', marginTop: 8, fontSize: 13.5 }}>
           {confirmationSubtext}
@@ -160,7 +163,9 @@ export function SuggestionForm({
       </div>
       {companionText && (
         <div className="callout info" style={{ alignSelf: 'start' }}>
-          <span className="icn">ⓘ</span>
+          <span className="icn">
+            <Info size={17} className="i" aria-hidden="true" />
+          </span>
           <span>{companionText}</span>
         </div>
       )}

@@ -89,6 +89,7 @@ const writes: [string, number, () => Promise<Response>][] = [
 
 beforeEach(() => {
   prismaMock.dossier.findMany.mockResolvedValue([] as never);
+  prismaMock.adminAction.findMany.mockResolvedValue([] as never);
   vi.mocked(prismaMock.dossier.groupBy).mockResolvedValue([] as never);
   prismaMock.ecole.findMany.mockResolvedValue([] as never);
   prismaMock.dossier.update.mockResolvedValue({ id: 'd1', comments: [] } as never);

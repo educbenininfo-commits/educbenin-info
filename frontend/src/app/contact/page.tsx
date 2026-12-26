@@ -5,7 +5,7 @@ export const dynamic = 'force-dynamic';
 
 import { cachedGetContactSettings } from '@/lib/server/public-cache';
 import { HeroPanel } from '@/components/public/HeroPanel';
-import { Clock, MessageCircle } from 'lucide-react';
+import { ArrowRight, Clock, MessageCircle } from 'lucide-react';
 import type { Metadata } from 'next';
 import { PublicNav } from '@/components/public/PublicNav';
 import { PublicBottomNav } from '@/components/public/PublicBottomNav';
@@ -32,7 +32,7 @@ export default async function ContactPage() {
       <div className="page-head with-visual pw">
         <div>
           <div className="k">Contact</div>
-          <h1>Une question ? Parlons-en.</h1>
+          <h1>Une question&nbsp;? Parlons-en.</h1>
           <p>
             Écrivez-nous sur WhatsApp pour une réponse rapide, par e-mail, ou via le formulaire
             ci-dessous.
@@ -82,7 +82,7 @@ export default async function ContactPage() {
                 <span className="val">{formatWhatsapp(contact.whatsapp)}</span>
               </span>
               <span className="go" aria-hidden="true">
-                →
+                <ArrowRight size={18} className="i" aria-hidden="true" />
               </span>
             </a>
             <a className="contact-channel mail" href={`mailto:${contact.email}`}>
@@ -94,7 +94,7 @@ export default async function ContactPage() {
                 <span className="val">{contact.email}</span>
               </span>
               <span className="go" aria-hidden="true">
-                →
+                <ArrowRight size={18} className="i" aria-hidden="true" />
               </span>
             </a>
             <p className="hint" style={{ marginTop: 4 }}>

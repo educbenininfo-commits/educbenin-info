@@ -36,8 +36,8 @@ export default function SettingsPage() {
 
   if (!user) {
     return (
-      <main className="mx-auto flex min-h-screen max-w-md flex-col items-center justify-center gap-2 px-4">
-        <p className="text-sm text-gray-600">Chargement…</p>
+      <main className="prod simple-page">
+        <p className="hint">Chargement…</p>
       </main>
     );
   }
@@ -50,7 +50,7 @@ export default function SettingsPage() {
     setError(null);
 
     if (newPassword.length === 0) {
-      setError('Saisis un nouveau mot de passe.');
+      setError('Saisissez un nouveau mot de passe.');
       return;
     }
     if (newPassword !== confirmPassword) {
@@ -71,7 +71,7 @@ export default function SettingsPage() {
           method: 'POST',
           body: { newPassword },
         });
-        toast('Mot de passe défini. Tu peux maintenant te connecter par email.', 'success');
+        toast('Mot de passe défini. Vous pouvez maintenant vous connecter par e-mail.', 'success');
       }
       setCurrentPassword('');
       setNewPassword('');
@@ -83,14 +83,14 @@ export default function SettingsPage() {
           INVALID_CREDENTIALS: 'Mot de passe actuel incorrect.',
           PASSWORD_BANNED: 'Ce mot de passe est trop courant.',
           PASSWORD_TOO_SHORT: err.message || 'Mot de passe trop court.',
-          PASSWORD_PWNED: 'Ce mot de passe a fuité — choisis-en un autre.',
+          PASSWORD_PWNED: 'Ce mot de passe a fuité — choisissez-en un autre.',
           PASSWORD_ALREADY_SET:
-            'Un mot de passe est déjà défini. Utilise « changer le mot de passe ».',
+            'Un mot de passe est déjà défini. Utilisez « changer le mot de passe ».',
           VALIDATION_FAILED: 'Champs invalides.',
         };
         setError(map[err.code] ?? err.message);
       } else {
-        setError('Erreur réseau. Réessaie.');
+        setError('Erreur réseau. Réessayez.');
       }
     } finally {
       setSubmitting(false);
@@ -98,25 +98,23 @@ export default function SettingsPage() {
   }
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-md flex-col gap-8 px-4 py-12">
-      <header className="flex flex-col gap-1">
-        <h1 className="text-2xl font-bold">Paramètres</h1>
-        <p className="text-sm text-gray-600">Connecté en tant que {user.email}</p>
+    <main className="prod simple-page">
+      <header>
+        <h1>Paramètres</h1>
+        <p className="hint">Connecté en tant que {user.email}</p>
       </header>
 
       {/* ── Password section ─────────────────────────────────────────── */}
-      <section className="flex flex-col gap-3 rounded-lg border border-gray-200 p-5">
-        <h2 className="text-lg font-semibold">
-          {hasPassword ? 'Changer le mot de passe' : 'Définir un mot de passe'}
-        </h2>
-        <p className="text-sm text-gray-600">
+      <section className="panel">
+        <h2>{hasPassword ? 'Changer le mot de passe' : 'Définir un mot de passe'}</h2>
+        <p className="hint">
           {hasPassword
-            ? 'Tu peux modifier ton mot de passe ici. Les autres sessions seront déconnectées.'
-            : 'Tu t’es connecté via Google. Définis un mot de passe pour pouvoir aussi te connecter par email.'}
+            ? 'Vous pouvez modifier votre mot de passe ici. Les autres sessions seront déconnectées.'
+            : 'Votre compte utilise Google. Ajoutez un mot de passe pour vous connecter aussi par e-mail.'}
         </p>
-        <form onSubmit={onSubmitPassword} className="mt-2 flex flex-col gap-4">
+        <form onSubmit={onSubmitPassword}>
           {hasPassword && (
-            <label className="flex flex-col gap-1 text-sm">
+            <label className="field">
               Mot de passe actuel
               <input
                 type="password"
@@ -124,11 +122,10 @@ export default function SettingsPage() {
                 autoComplete="current-password"
                 value={currentPassword}
                 onChange={(e) => setCurrentPassword(e.target.value)}
-                className="rounded-md border border-gray-300 px-3 py-2"
               />
             </label>
           )}
-          <label className="flex flex-col gap-1 text-sm">
+          <label className="field">
             Nouveau mot de passe
             <input
               type="password"
@@ -136,10 +133,9 @@ export default function SettingsPage() {
               autoComplete="new-password"
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
-              className="rounded-md border border-gray-300 px-3 py-2"
             />
           </label>
-          <label className="flex flex-col gap-1 text-sm">
+          <label className="field">
             Confirmer le nouveau mot de passe
             <input
               type="password"
@@ -147,19 +143,14 @@ export default function SettingsPage() {
               autoComplete="new-password"
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
-              className="rounded-md border border-gray-300 px-3 py-2"
             />
           </label>
           {error && (
-            <p role="alert" className="text-sm text-red-600">
+            <p role="alert" className="err-msg">
               {error}
             </p>
           )}
-          <button
-            type="submit"
-            disabled={submitting}
-            className="rounded-md bg-black px-5 py-2.5 text-sm font-medium text-white hover:bg-gray-800 disabled:opacity-50"
-          >
+          <button type="submit" disabled={submitting} className="btn btn-primary">
             {submitting
               ? 'Enregistrement…'
               : hasPassword
@@ -170,34 +161,29 @@ export default function SettingsPage() {
       </section>
 
       {/* ── Linked providers section ────────────────────────────────── */}
-      <section className="flex flex-col gap-3 rounded-lg border border-gray-200 p-5">
-        <h2 className="text-lg font-semibold">Comptes liés</h2>
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex flex-col">
-            <span className="text-sm font-medium">Google</span>
-            <span className="text-xs text-gray-500">
+      <section className="panel">
+        <h2>Comptes liés</h2>
+        <div className="linked-row">
+          <div className="grow">
+            <span>Google</span>
+            <span className="hint">
               {googleLinked
-                ? 'Tu peux te connecter via Google.'
-                : 'Lie ton compte Google pour te connecter en un clic.'}
+                ? 'Vous pouvez vous connecter avec Google.'
+                : 'Liez votre compte Google pour vous connecter en un geste.'}
             </span>
           </div>
           {googleLinked ? (
-            <span className="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-700">
-              Lié
-            </span>
+            <span className="pill ok">Lié</span>
           ) : (
-            <a
-              href="/api/auth/oauth/google/start?next=/settings"
-              className="rounded-md border border-gray-300 px-4 py-2 text-sm font-medium hover:bg-gray-50"
-            >
+            <a href="/api/auth/oauth/google/start?next=/settings" className="btn btn-outline">
               Lier Google
             </a>
           )}
         </div>
       </section>
 
-      <Link href="/dashboard" className="text-center text-sm text-gray-600 underline">
-        Retour au dashboard
+      <Link href="/admin/tableau-de-bord" className="btn btn-outline">
+        Retour au tableau de bord
       </Link>
     </main>
   );

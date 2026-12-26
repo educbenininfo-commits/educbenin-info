@@ -13,13 +13,13 @@ import { useRouter } from 'next/navigation';
 import {
   Globe,
   KeyRound,
-  PanelTopClose,
-  PanelTopOpen,
   LaptopMinimal,
   LogOut,
   MonitorSmartphone,
   PanelBottom,
   PanelLeft,
+  PanelTopClose,
+  PanelTopOpen,
   ShieldCheck,
   Smartphone,
   UserRound,
@@ -60,13 +60,13 @@ const PUBLIC_NAV_CHOICES: { mode: PublicNavMode; label: string; desc: string; ic
     {
       mode: 'top-left',
       label: 'En haut à gauche',
-      desc: 'Bouton ☰ à gauche du logo, menu qui s’ouvre depuis la gauche.',
+      desc: 'Bouton de menu à gauche du logo, menu qui s’ouvre depuis la gauche.',
       icon: PanelTopOpen,
     },
     {
       mode: 'top-right',
       label: 'En haut à droite',
-      desc: 'Bouton ☰ à droite, menu qui s’ouvre depuis la droite.',
+      desc: 'Bouton de menu à droite, menu qui s’ouvre depuis la droite.',
       icon: PanelTopClose,
     },
   ];
@@ -525,7 +525,7 @@ export default function ParametresPage() {
             >
               <PanelLeft size={22} />
               <strong>Menu latéral</strong>
-              <span>Bouton ☰ en haut à gauche qui ouvre le menu complet sur le côté.</span>
+              <span>Bouton de menu en haut à gauche qui ouvre le menu complet sur le côté.</span>
             </button>
           </div>
         </div>

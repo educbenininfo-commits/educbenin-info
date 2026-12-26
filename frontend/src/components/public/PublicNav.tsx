@@ -1,3 +1,4 @@
+import { ChevronDown } from 'lucide-react';
 import Link from 'next/link';
 import { ThemeToggle } from '@/components/theme/ThemeToggle';
 import { EducBeninLogo } from '@/components/theme/EducBeninLogo';
@@ -55,7 +56,8 @@ export function PublicNav({ active }: { active: string }) {
           ))}
           <div className="p-nav-dropdown">
             <Link href="/ecoles" className={ecoleActive ? 'on' : ''}>
-              École / Faculté <span className="p-nav-dropdown-caret">▾</span>
+              École / Faculté{' '}
+              <ChevronDown size={15} className="p-nav-dropdown-caret" aria-hidden="true" />
             </Link>
             <EcoleNavDropdown />
           </div>

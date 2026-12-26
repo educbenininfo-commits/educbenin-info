@@ -1,5 +1,6 @@
 'use client';
 
+import { Notice } from '@/components/ui/Notice';
 import { createContext, useContext, useState, useCallback, useRef, type ReactNode } from 'react';
 
 type ToastType = 'success' | 'error' | 'info';
@@ -42,27 +43,10 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastContext.Provider value={{ toasts, toast: addToast }}>
       {children}
-      <div
-        role="status"
-        aria-live="polite"
-        aria-atomic="true"
-        className="pointer-events-none fixed top-0 left-0 right-0 z-[100] flex flex-col items-center gap-2 px-4 pt-4"
-      >
+      <div role="status" aria-live="polite" aria-atomic="true" className="toasts">
         {toasts.map((t) => (
-          <div
-            key={t.id}
-            className={`pointer-events-auto flex items-center gap-3 rounded-2xl border px-5 py-3.5 text-sm font-medium shadow-lg transition-opacity ${
-              t.exiting ? 'opacity-0' : 'opacity-100'
-            } ${
-              t.type === 'success'
-                ? 'border-green-200 bg-white text-green-700'
-                : t.type === 'error'
-                  ? 'border-red-200 bg-white text-red-700'
-                  : 'border-gray-200 bg-white text-gray-700'
-            }`}
-            style={{ maxWidth: '90vw' }}
-          >
-            {t.message}
+          <div key={t.id} className={`toast${t.exiting ? ' exiting' : ''}`}>
+            <Notice tone={t.type === 'success' ? 'ok' : t.type}>{t.message}</Notice>
           </div>
         ))}
       </div>

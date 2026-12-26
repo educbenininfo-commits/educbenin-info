@@ -5,3 +5,6 @@
 // the pre-monolith era when the backend ran as a separate Express server.
 export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? '';
 export const COOKIE_PREFIX = process.env.NEXT_PUBLIC_COOKIE_PREFIX ?? 'app';
+
+/** Reference of the demande just sent, to prefill the tracking page of the same tab. */
+export const LAST_REFERENCE_KEY = 'eb-reference';

@@ -1,5 +1,6 @@
 'use client';
 
+import { Check } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import {
   fetchTarifs,
@@ -220,7 +221,8 @@ export function TarifsList() {
         </button>
         {saved && (
           <p className="hint" role="status" style={{ marginTop: 10 }}>
-            ✓ Barème enregistré. Il est en vigueur dès maintenant sur le site.
+            <Check size={16} className="i" aria-hidden="true" /> Barème enregistré. Il est en
+            vigueur dès maintenant sur le site.
           </p>
         )}
       </div>

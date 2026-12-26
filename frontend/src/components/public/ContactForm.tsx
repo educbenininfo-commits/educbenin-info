@@ -1,5 +1,6 @@
 'use client';
 
+import { Check } from 'lucide-react';
 import { useState } from 'react';
 import { CountryPhoneInput } from '@/components/forms/CountryPhoneInput';
 import { createContactMessage, ContactApiError } from '@/lib/contact-public-api';
@@ -64,7 +65,9 @@ export function ContactForm() {
   if (submitted) {
     return (
       <div className="confirm-panel">
-        <div className="ok-badge">✓</div>
+        <div className="ok-badge">
+          <Check size={26} className="i" aria-hidden="true" />
+        </div>
         <h3>Message bien reçu</h3>
         <p style={{ color: 'var(--prod-ink-muted)', marginTop: 8, fontSize: 13.5 }}>
           Merci ! Notre équipe vous répondra dès que possible.

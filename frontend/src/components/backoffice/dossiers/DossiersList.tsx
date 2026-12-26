@@ -2,7 +2,9 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { dossierView, inView, isLate, type DossierView } from '@/lib/dossier-queue';
+import { Notice } from '@/components/ui/Notice';
 import { useApi } from '@/lib/useApi';
 import { markDossiersNotificationsRead } from '@/lib/useDossiersUnreadCount';
 import {
@@ -19,7 +21,7 @@ import {
 import { ecoleBadgeClass } from '@/lib/ecole-display';
 import { ListGridToggle, type ViewMode } from '@/components/backoffice/ListGridToggle';
 import { DossierModal } from './DossierModal';
-import { Clock, FileCheck2, FileSearch, FolderOpen, Hourglass, PenLine } from 'lucide-react';
+import { ChevronRight, Clock, FileCheck2, Inbox, PenLine } from 'lucide-react';
 import { StatCard } from '@/components/backoffice/StatCard';
 import { DateRangeFilter } from '@/components/backoffice/DateRangeFilter';
 import { DATE_RANGE_LABELS, inDateRange, type DateRangePreset } from '@/lib/date-range';
@@ -31,20 +33,40 @@ interface DossiersResponse {
   ecoleCounts: Record<string, number>;
 }
 
+const QUEUE_FILTERS = [
+  { view: 'a-traiter', kpi: 'aTraiter', label: 'À traiter' },
+  { view: 'en-retard', kpi: 'enRetard', label: 'En retard' },
+  { view: 'incomplets', kpi: 'incomplets', label: 'Incomplets' },
+] as const;
+
 export function DossiersList() {
   const searchParams = useSearchParams();
   const query = searchParams.get('q') ?? '';
-  const [filter, setFilter] = useState<'all' | 1 | 2 | 3 | 4 | 5>('all');
+  // The dashboard opens this screen on a precise view (?vue=) or dossier
+  // (?ouvrir=), also when the screen is already mounted.
+  const router = useRouter();
+  const vue = searchParams.get('vue');
+  const ouvrir = searchParams.get('ouvrir');
+  const [filter, setFilter] = useState<DossierView>(dossierView(vue));
+  useEffect(() => setFilter(dossierView(vue)), [vue]);
   const [ecoleId, setEcoleId] = useState('all');
   const [period, setPeriod] = useState<DateRangePreset>('all');
   const [view, setView] = useState<ViewMode>('list');
-  const [openId, setOpenId] = useState<string | null>(null);
+  const [openId, setOpenId] = useState<string | null>(ouvrir);
+  useEffect(() => {
+    if (ouvrir) setOpenId(ouvrir);
+  }, [ouvrir]);
+  function closeDossier() {
+    setOpenId(null);
+    // Otherwise a reload would open it again.
+    if (ouvrir) router.replace('/admin/dossiers', { scroll: false });
+  }
 
   // One request for every open dossier (stages 1-5, all schools); the
   // période, école and étape filters — and every counter/KPI — are then
   // computed client-side from the same set, so they always agree with each
   // other. useApi caches per URL, so coming back to this screen is instant.
-  const { data, loading, refresh } = useApi<DossiersResponse>(
+  const { data, loading, error, refresh } = useApi<DossiersResponse>(
     '/api/admin/dossiers?stage=all&ecoleId=all',
   );
   const ecoles = data?.ecoles ?? [];
@@ -56,28 +78,33 @@ export function DossiersList() {
 
   const inPeriod = (data?.items ?? []).filter((d) => inDateRange(d.createdAt, period));
   const inEcole = inPeriod.filter((d) => ecoleId === 'all' || d.ecoleId === ecoleId);
-  const visibleItems = inEcole.filter(
-    (d) => (filter === 'all' || d.stage === filter) && matchesDossierSearch(d, query),
-  );
+  const visibleItems = inEcole.filter((d) => inView(d, filter) && matchesDossierSearch(d, query));
 
   const counts: Record<string, number> = { all: inEcole.length };
   for (const d of inEcole) counts[String(d.stage)] = (counts[String(d.stage)] ?? 0) + 1;
   const ecoleCounts: Record<string, number> = { all: inPeriod.length };
   for (const d of inPeriod) ecoleCounts[d.ecoleId] = (ecoleCounts[d.ecoleId] ?? 0) + 1;
 
-  const fiveDaysAgo = Date.now() - 5 * 24 * 3600 * 1000;
   const kpi = {
-    total: inEcole.length,
-    traitement: inEcole.filter((d) => d.stage === 1 || d.stage === 2).length,
-    inscription: inEcole.filter((d) => d.stage === 3 || d.stage === 4).length,
     deposes: inEcole.filter((d) => d.stage === 5).length,
-    corrections: inEcole.filter((d) => d.correctionRequestedAt).length,
-    bloques: inEcole.filter(
-      (d) => d.stage < 5 && new Date(d.stageChangedAt).getTime() < fiveDaysAgo,
-    ).length,
+    aTraiter: inEcole.filter((d) => inView(d, 'a-traiter')).length,
+    enRetard: inEcole.filter((d) => isLate(d)).length,
+    incomplets: inEcole.filter((d) => inView(d, 'incomplets')).length,
   };
-  const dash = loading && !data;
+  function showAll() {
+    setFilter('all');
+    setEcoleId('all');
+    setPeriod('all');
+    if (query || vue) router.replace('/admin/dossiers', { scroll: false });
+  }
+  const dash = !data;
   const v = (n: number) => (dash ? '—' : n);
+
+  const openOnKey = (id: string) => (e: React.KeyboardEvent) => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    e.preventDefault();
+    setOpenId(id);
+  };
 
   return (
     <>
@@ -93,48 +120,37 @@ export function DossiersList() {
         </div>
       </div>
 
-      <div className="stat-grid kpi-3">
+      <div className="stat-grid kpi-4">
         <StatCard
-          label="Dossiers"
-          value={v(kpi.total)}
-          icon={FolderOpen}
+          label="À traiter"
+          value={v(kpi.aTraiter)}
+          icon={Inbox}
           caption={DATE_RANGE_LABELS[period]}
-          featured
+          onClick={() => setFilter('a-traiter')}
         />
         <StatCard
-          label="En traitement"
-          value={v(kpi.traitement)}
-          icon={FileSearch}
-          chip="violet"
-          caption="Vérification & authentification"
+          label="En retard"
+          value={v(kpi.enRetard)}
+          icon={Clock}
+          chip="danger"
+          caption="Plus de 5 jours sans mouvement"
+          onClick={() => setFilter('en-retard')}
         />
         <StatCard
-          label="Inscription & dépôt"
-          value={v(kpi.inscription)}
-          icon={Hourglass}
-          chip="gold"
-          caption="Inscription en ligne, dépôt en cours"
+          label="Incomplets"
+          value={v(kpi.incomplets)}
+          icon={PenLine}
+          chip="warning"
+          caption="Correction attendue du candidat"
+          onClick={() => setFilter('incomplets')}
         />
         <StatCard
-          label="Déposés avec succès"
+          label="Traités"
           value={v(kpi.deposes)}
           icon={FileCheck2}
           chip="success"
-          caption="Preuve de dépôt disponible"
-        />
-        <StatCard
-          label="Corrections demandées"
-          value={v(kpi.corrections)}
-          icon={PenLine}
-          chip="warning"
-          caption="En attente de mise à jour du candidat"
-        />
-        <StatCard
-          label="Sans mouvement +5 j"
-          value={v(kpi.bloques)}
-          icon={Clock}
-          chip="danger"
-          caption="Même étape depuis plus de 5 jours"
+          caption="Déposés avec succès"
+          onClick={() => setFilter(5)}
         />
       </div>
 
@@ -164,6 +180,17 @@ export function DossiersList() {
       </div>
 
       <div className="dossier-filters">
+        {QUEUE_FILTERS.map((q) => (
+          <button
+            key={q.view}
+            type="button"
+            className={`df-chip${filter === q.view ? ' on' : ''}`}
+            onClick={() => setFilter(q.view)}
+          >
+            {q.label}
+            <span className="cnt">{kpi[q.kpi]}</span>
+          </button>
+        ))}
         {DOSSIER_FILTERS.map((f) => (
           <button
             key={f.stage}
@@ -177,18 +204,45 @@ export function DossiersList() {
         ))}
       </div>
 
-      {loading && !data ? (
+      {error && (
+        <Notice tone="error">
+          {data
+            ? 'Mise à jour impossible : vous voyez la dernière liste connue.'
+            : 'La liste ne se charge pas. Vérifiez votre connexion.'}{' '}
+          <button type="button" className="link-btn" onClick={() => void refresh()}>
+            Réessayer
+          </button>
+        </Notice>
+      )}
+
+      {!data && error ? null : loading && !data ? (
         <div className="dossier-empty">Chargement…</div>
       ) : visibleItems.length === 0 ? (
         <div className="dossier-empty">
-          {query
-            ? 'Aucun dossier ne correspond à cette recherche.'
-            : 'Aucun dossier pour ces filtres.'}
+          <p>
+            {query
+              ? 'Aucun dossier ne correspond à cette recherche.'
+              : (data?.items.length ?? 0) === 0
+                ? 'Aucune demande pour le moment. Elles arriveront ici dès leur envoi.'
+                : 'Aucun dossier pour ces filtres.'}
+          </p>
+          {(data?.items.length ?? 0) > 0 && (
+            <button type="button" className="btn btn-outline btn-sm" onClick={showAll}>
+              Voir tous les dossiers
+            </button>
+          )}
         </div>
       ) : view === 'list' ? (
         <div className="dossier-list">
           {visibleItems.map((d) => (
-            <div key={d.id} className="d-row" onClick={() => setOpenId(d.id)}>
+            <div
+              key={d.id}
+              className="d-row"
+              role="button"
+              tabIndex={0}
+              onClick={() => setOpenId(d.id)}
+              onKeyDown={openOnKey(d.id)}
+            >
               <div className="top">
                 <div className="avatar" style={{ width: 26, height: 26, fontSize: 11 }}>
                   {initials(displayName(d.nom, d.prenom))}
@@ -207,7 +261,7 @@ export function DossiersList() {
                     style={{ background: 'var(--prod-warning-tint)', color: 'var(--prod-warning)' }}
                     title="Une correction a été demandée au candidat — en attente de sa mise à jour."
                   >
-                    Dossier MAJ
+                    Correction attendue
                   </span>
                 )}
                 <span className={`badge-ecole ${ecoleBadgeClass(d.ecoleNom)}`}>
@@ -215,7 +269,7 @@ export function DossiersList() {
                 </span>
                 <span className={`pill ${pillClass(d.stage)}`}>{STAGE_NAMES[d.stage]}</span>
                 <span className="days">{formatElapsed(d.stage, d.stageChangedAt)}</span>
-                <span className="chev">›</span>
+                <ChevronRight size={17} className="chev" aria-hidden="true" />
               </div>
             </div>
           ))}
@@ -223,7 +277,14 @@ export function DossiersList() {
       ) : (
         <div className="bo-grid">
           {visibleItems.map((d) => (
-            <div key={d.id} className="bo-card" onClick={() => setOpenId(d.id)}>
+            <div
+              key={d.id}
+              className="bo-card"
+              role="button"
+              tabIndex={0}
+              onClick={() => setOpenId(d.id)}
+              onKeyDown={openOnKey(d.id)}
+            >
               <div className="bo-card-title">{displayName(d.nom, d.prenom)}</div>
               <div className="bo-card-row">
                 <span>{programmeLabel(d)}</span>
@@ -239,7 +300,7 @@ export function DossiersList() {
                     className="pill"
                     style={{ background: 'var(--prod-warning-tint)', color: 'var(--prod-warning)' }}
                   >
-                    Dossier MAJ
+                    Correction attendue
                   </span>
                 )}
               </div>
@@ -255,7 +316,7 @@ export function DossiersList() {
         <DossierModal
           key={openId}
           id={openId}
-          onClose={() => setOpenId(null)}
+          onClose={closeDossier}
           onChanged={() => void refresh()}
         />
       )}

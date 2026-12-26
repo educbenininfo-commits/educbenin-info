@@ -73,7 +73,7 @@ export function RejectedDossiersList() {
     confirmId === d.id ? (
       <div onClick={(e) => e.stopPropagation()}>
         <div className="hint" style={{ marginBottom: 6 }}>
-          Restaurer vers « Dossiers reçus » ?
+          Restaurer vers « Dossiers reçus&nbsp;» ?
         </div>
         <div style={{ display: 'flex', gap: 6 }}>
           <button
@@ -111,7 +111,7 @@ export function RejectedDossiersList() {
       <div className="bo-page-head">
         <div>
           <h3 className="bo-h1">Dossiers rejetés</h3>
-          <div className="bo-sub">Restaurables à tout moment vers « Dossiers reçus ».</div>
+          <div className="bo-sub">Restaurables à tout moment vers « Dossiers reçus&nbsp;».</div>
         </div>
         <div className="bo-head-actions">
           <DateRangeFilter value={period} onChange={setPeriod} />

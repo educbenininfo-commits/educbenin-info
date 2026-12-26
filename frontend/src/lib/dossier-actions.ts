@@ -1,6 +1,7 @@
 import { isNationalCandidate, type DossierDetail } from './dossiers-data';
 
 const ACTION_LABELS: Record<string, string> = {
+  'dossier.open': 'Dossier ouvert',
   'dossier.advance': 'Passage à l’étape suivante',
   'dossier.retreat': 'Retour à l’étape précédente',
   'dossier.auth_send': 'Formulaire d’authentification envoyé',

@@ -13,6 +13,7 @@
 // never appears, permission stays 'default' forever, and this device never
 // gets subscribed. Gating the call behind this button's onClick guarantees
 // a real tap-driven gesture every time, on every platform.
+import { Bell } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
 
@@ -118,7 +119,7 @@ export function PushSetup() {
         onClick={() => void handleEnable()}
         disabled={busy}
       >
-        🔔 Activer les notifications
+        <Bell size={16} className="i" aria-hidden="true" /> Activer les notifications
       </button>
     </div>
   );

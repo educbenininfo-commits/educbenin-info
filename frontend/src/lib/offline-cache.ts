@@ -8,12 +8,18 @@
 // means no instant paint, never an error.
 
 const PREFIX = 'eb-offline:';
+/**
+ * Raise this number whenever a cached answer changes shape: a returning admin's
+ * device still holds the old one, and the new screens would crash on it.
+ */
+const KEY = `${PREFIX}v2:`;
 /** Skip oversized payloads rather than fill the ~5 MB localStorage quota. */
 const MAX_BYTES = 400_000;
 
 export function readOffline<T>(key: string): T | null {
   try {
-    const raw = localStorage.getItem(PREFIX + key);
+    localStorage.removeItem(PREFIX + key); // copy of a release before v2
+    const raw = localStorage.getItem(KEY + key);
     return raw ? (JSON.parse(raw) as T) : null;
   } catch {
     return null;
@@ -24,7 +30,7 @@ export function writeOffline(key: string, data: unknown): void {
   try {
     const raw = JSON.stringify(data);
     if (raw.length > MAX_BYTES) return;
-    localStorage.setItem(PREFIX + key, raw);
+    localStorage.setItem(KEY + key, raw);
   } catch {
     /* quota exceeded or storage blocked */
   }

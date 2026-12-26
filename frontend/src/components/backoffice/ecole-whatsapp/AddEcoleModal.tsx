@@ -1,5 +1,6 @@
 'use client';
 
+import { X } from 'lucide-react';
 import { useState } from 'react';
 import { ApiError } from '@/lib/api';
 import { createEcole } from '@/lib/admin-ecole-whatsapp-api';
@@ -51,8 +52,8 @@ export function AddEcoleModal({
       <div className="modal">
         <div className="modal-head">
           <h3>Ajouter une école</h3>
-          <button type="button" className="x" onClick={onClose}>
-            ×
+          <button type="button" className="x" onClick={onClose} aria-label="Fermer">
+            <X size={18} className="i" aria-hidden="true" />
           </button>
         </div>
         <form onSubmit={handleSubmit}>

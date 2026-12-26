@@ -1,6 +1,7 @@
 // frontend/src/components/backoffice/dossiers/DossierModal.tsx
 'use client';
 
+import { ArrowLeft, ArrowRight, Check, Lock, Paperclip, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { authSections, buildKvPdf, demandeSections } from '@/lib/dossier-pdf';
 import { actionLabel, authSendButtonState } from '@/lib/dossier-actions';
@@ -523,8 +524,8 @@ export function DossierModal({
               {dossier.reference}
             </div>
           </div>
-          <button type="button" className="x" onClick={onClose}>
-            ×
+          <button type="button" className="x" onClick={onClose} aria-label="Fermer">
+            <X size={18} className="i" aria-hidden="true" />
           </button>
         </div>
 
@@ -582,24 +583,27 @@ export function DossierModal({
                   target="_blank"
                   rel="noopener noreferrer"
                 >
-                  📎 dossier-{dossier.reference}.pdf
+                  <Paperclip size={16} className="i" aria-hidden="true" /> dossier-
+                  {dossier.reference}.pdf
                 </a>
               ) : (
                 <span className="n" style={{ color: 'var(--prod-ink-faint)' }}>
-                  📎 Aucune pièce jointe
+                  <Paperclip size={16} className="i" aria-hidden="true" /> Aucune pièce jointe
                 </span>
               )}
             </div>
             <div className="actions-grid">
-              <button
-                type="button"
-                className={`btn btn-outline btn-sm${canManage ? '' : ' is-disabled'}`}
-                disabled={!canManage}
-                title="Corriger une information saisie par le candidat."
-                onClick={startEditing}
-              >
-                Modifier
-              </button>
+              {canManage && (
+                <button
+                  type="button"
+                  className={`btn btn-outline btn-sm${canManage ? '' : ' is-disabled'}`}
+                  disabled={!canManage}
+                  title="Corriger une information saisie par le candidat."
+                  onClick={startEditing}
+                >
+                  Modifier
+                </button>
+              )}
               <button
                 type="button"
                 className="btn btn-outline btn-sm"
@@ -607,20 +611,22 @@ export function DossierModal({
               >
                 Voir la demande
               </button>
-              <button
-                type="button"
-                className={`btn btn-outline btn-sm${canSendCorrection ? '' : ' is-disabled'}`}
-                disabled={!canSendCorrection || correctionSending}
-                title={
-                  canSendCorrection
-                    ? 'Renvoie au candidat le formulaire de cette étape, pré-rempli, pour correction.'
-                    : 'Disponible aux étapes Demande et Authentification.'
-                }
-                onClick={handleSendCorrection}
-              >
-                {correctionSending ? 'Envoi…' : 'Renvoyer pour correction'}
-              </button>
-              {!authSend.hidden && (
+              {canSendCorrection && (
+                <button
+                  type="button"
+                  className={`btn btn-outline btn-sm${canSendCorrection ? '' : ' is-disabled'}`}
+                  disabled={!canSendCorrection || correctionSending}
+                  title={
+                    canSendCorrection
+                      ? 'Renvoie au candidat le formulaire de cette étape, pré-rempli, pour correction.'
+                      : 'Disponible aux étapes Demande et Authentification.'
+                  }
+                  onClick={handleSendCorrection}
+                >
+                  {correctionSending ? 'Envoi…' : 'Renvoyer pour correction'}
+                </button>
+              )}
+              {!authSend.hidden && authSend.enabled && (
                 <button
                   type="button"
                   className={`btn btn-outline btn-sm${authSend.enabled ? '' : ' is-disabled'}`}
@@ -640,30 +646,34 @@ export function DossierModal({
                   Voir le formulaire d&rsquo;authentification
                 </button>
               )}
-              <button
-                type="button"
-                className={`btn btn-outline btn-sm${fiche.enabled ? '' : ' is-disabled'}`}
-                disabled={!fiche.enabled}
-                title={fiche.title}
-                onClick={() => fiche.enabled && setFichePreviewOpen((v) => !v)}
-              >
-                Voir la fiche d&rsquo;inscription
-              </button>
-              <button
-                type="button"
-                className={`btn btn-outline btn-sm${recepisse.enabled ? '' : ' is-disabled'}`}
-                disabled={!recepisse.enabled || actionLoading}
-                title={recepisse.title}
-                onClick={() =>
-                  recepisse.mode === 'add'
-                    ? recepisseInputRef.current?.click()
-                    : recepisse.mode === 'view'
-                      ? setRecepissePreviewOpen((v) => !v)
-                      : undefined
-                }
-              >
-                {recepisse.label}
-              </button>
+              {fiche.enabled && (
+                <button
+                  type="button"
+                  className={`btn btn-outline btn-sm${fiche.enabled ? '' : ' is-disabled'}`}
+                  disabled={!fiche.enabled}
+                  title={fiche.title}
+                  onClick={() => fiche.enabled && setFichePreviewOpen((v) => !v)}
+                >
+                  Voir la fiche d&rsquo;inscription
+                </button>
+              )}
+              {recepisse.enabled && (
+                <button
+                  type="button"
+                  className={`btn btn-outline btn-sm${recepisse.enabled ? '' : ' is-disabled'}`}
+                  disabled={!recepisse.enabled || actionLoading}
+                  title={recepisse.title}
+                  onClick={() =>
+                    recepisse.mode === 'add'
+                      ? recepisseInputRef.current?.click()
+                      : recepisse.mode === 'view'
+                        ? setRecepissePreviewOpen((v) => !v)
+                        : undefined
+                  }
+                >
+                  {recepisse.label}
+                </button>
+              )}
               <input
                 ref={recepisseInputRef}
                 type="file"
@@ -672,6 +682,33 @@ export function DossierModal({
                 onChange={(e) => handleRecepisseFile(e.target.files?.[0] ?? null)}
               />
             </div>
+
+            {!canManage ? (
+              <p className="hint">Vous pouvez consulter ce dossier, pas le modifier.</p>
+            ) : (
+              (!fiche.enabled || !recepisse.enabled || (!authSend.hidden && !authSend.enabled)) && (
+                <details className="later">
+                  <summary>Actions disponibles plus tard</summary>
+                  <ul>
+                    {!authSend.hidden && !authSend.enabled && (
+                      <li>
+                        <strong>{authSend.label}</strong> : {authSend.title}
+                      </li>
+                    )}
+                    {!fiche.enabled && (
+                      <li>
+                        <strong>Fiche d&rsquo;inscription</strong> : {fiche.title}
+                      </li>
+                    )}
+                    {!recepisse.enabled && (
+                      <li>
+                        <strong>{recepisse.label}</strong> : {recepisse.title}
+                      </li>
+                    )}
+                  </ul>
+                </details>
+              )
+            )}
 
             {editing && editDraft && (
               <div className="preview-box show" style={{ marginTop: 10 }}>
@@ -884,7 +921,7 @@ export function DossierModal({
                   <div style={{ marginTop: 10, display: 'flex', gap: 10, flexWrap: 'wrap' }}>
                     {dossier.diplomaBacUrl && (
                       <a href={dossier.diplomaBacUrl} target="_blank" rel="noopener noreferrer">
-                        📎 Diplôme Bac
+                        <Paperclip size={16} className="i" aria-hidden="true" /> Diplôme Bac
                       </a>
                     )}
                     {dossier.diplomaDoctoratUrl && (
@@ -893,7 +930,8 @@ export function DossierModal({
                         target="_blank"
                         rel="noopener noreferrer"
                       >
-                        📎 Diplôme {dossier.authFormData.diplome2 ?? 'Doctorat'}
+                        <Paperclip size={16} className="i" aria-hidden="true" /> Diplôme{' '}
+                        {dossier.authFormData.diplome2 ?? 'Doctorat'}
                       </a>
                     )}
                     {dossier.diplomaBacTranslatedUrl && (
@@ -902,7 +940,7 @@ export function DossierModal({
                         target="_blank"
                         rel="noopener noreferrer"
                       >
-                        📎 Traduction Bac
+                        <Paperclip size={16} className="i" aria-hidden="true" /> Traduction Bac
                       </a>
                     )}
                     {dossier.diplomaDoctoratTranslatedUrl && (
@@ -911,7 +949,8 @@ export function DossierModal({
                         target="_blank"
                         rel="noopener noreferrer"
                       >
-                        📎 Traduction {dossier.authFormData.diplome2 ?? 'Doctorat'}
+                        <Paperclip size={16} className="i" aria-hidden="true" /> Traduction{' '}
+                        {dossier.authFormData.diplome2 ?? 'Doctorat'}
                       </a>
                     )}
                   </div>
@@ -933,10 +972,14 @@ export function DossierModal({
                     target="_blank"
                     rel="noopener noreferrer"
                   >
-                    📎 fiche-inscription-{dossier.reference}.pdf
+                    <Paperclip size={16} className="i" aria-hidden="true" /> fiche-inscription-
+                    {dossier.reference}.pdf
                   </a>
                 ) : (
-                  <span className="n">📎 Fiche non encore transmise</span>
+                  <span className="n">
+                    <Paperclip size={16} className="i" aria-hidden="true" /> Fiche non encore
+                    transmise
+                  </span>
                 )}
               </div>
             </div>
@@ -950,10 +993,14 @@ export function DossierModal({
                     target="_blank"
                     rel="noopener noreferrer"
                   >
-                    📎 preuve-depot-{dossier.reference}.pdf
+                    <Paperclip size={16} className="i" aria-hidden="true" /> preuve-depot-
+                    {dossier.reference}.pdf
                   </a>
                 ) : (
-                  <span className="n">📎 Preuve de dépôt non encore transmise</span>
+                  <span className="n">
+                    <Paperclip size={16} className="i" aria-hidden="true" /> Preuve de dépôt non
+                    encore transmise
+                  </span>
                 )}
               </div>
             </div>
@@ -1096,7 +1143,7 @@ export function DossierModal({
                   .filter((c) => c.type === 'internal')
                   .map((c) => (
                     <div key={c.id} className="bubble int">
-                      🔒 {c.text}
+                      <Lock size={14} className="i" aria-hidden="true" /> {c.text}
                       <div className="meta">
                         {c.authorName} · {formatRelativeTime(c.createdAt)} ·{' '}
                         {formatDateTime(c.createdAt)}
@@ -1267,21 +1314,26 @@ export function DossierModal({
           )}
         </div>
 
-        <div className="modal-foot">
+        <div className="modal-foot dossier-foot">
+          {canManage && proofMissing && (
+            <p className="hint">Ajoutez la preuve de dépôt (scan FSS) pour terminer ce dossier.</p>
+          )}
           <div className="modal-foot-group">
-            <button
-              type="button"
-              className={`btn btn-outline btn-sm${canRetreat ? '' : ' is-disabled'}`}
-              disabled={!canRetreat}
-              title={
-                canRetreat
-                  ? 'Revenir à l’étape précédente.'
-                  : 'Disponible à partir de l’étape « Authentification du diplôme en cours ».'
-              }
-              onClick={() => canRetreat && setConfirm({ kind: 'reculer' })}
-            >
-              ← Étape précédente
-            </button>
+            {canRetreat && (
+              <button
+                type="button"
+                className={`btn btn-outline btn-sm${canRetreat ? '' : ' is-disabled'}`}
+                disabled={!canRetreat}
+                title={
+                  canRetreat
+                    ? 'Revenir à l’étape précédente.'
+                    : 'Disponible à partir de l’étape « Authentification du diplôme en cours ».'
+                }
+                onClick={() => canRetreat && setConfirm({ kind: 'reculer' })}
+              >
+                <ArrowLeft size={16} className="i" aria-hidden="true" /> Étape précédente
+              </button>
+            )}
             <button
               type="button"
               className={`btn btn-primary btn-sm${canAdvance ? '' : ' is-disabled'}`}
@@ -1297,39 +1349,52 @@ export function DossierModal({
               }
               onClick={() => canAdvance && setConfirm({ kind: 'avancer' })}
             >
-              {dossier.stage === 5 ? 'Dossier finalisé ✓' : 'Passer à l’étape suivante →'}
+              {dossier.stage === 5 ? (
+                <>
+                  <Check size={16} className="i" aria-hidden="true" /> Dossier finalisé
+                </>
+              ) : (
+                <>
+                  Passer à l’étape suivante{' '}
+                  <ArrowRight size={16} className="i" aria-hidden="true" />
+                </>
+              )}
             </button>
           </div>
 
           <div className="modal-foot-group">
-            <button
-              type="button"
-              className={`btn btn-danger-outline btn-sm${canReject ? '' : ' is-disabled'}`}
-              disabled={!canReject}
-              title={
-                dossier.stage === 0
-                  ? 'Ce dossier est déjà rejeté.'
-                  : dossier.stage === 5
-                    ? 'Un dossier déposé avec succès ne peut plus être rejeté.'
-                    : 'Rejeter ce dossier vers « Dossiers rejetés ».'
-              }
-              onClick={() => canReject && setConfirm({ kind: 'rejeter', motif: '' })}
-            >
-              Rejeter le dossier
-            </button>
-            <button
-              type="button"
-              className={`btn btn-outline btn-sm${canRestore ? '' : ' is-disabled'}`}
-              disabled={!canRestore}
-              title={
-                dossier.stage === 0
-                  ? 'Remet ce dossier dans le circuit normal.'
-                  : 'Disponible uniquement pour un dossier rejeté.'
-              }
-              onClick={() => canRestore && setConfirm({ kind: 'restaurer' })}
-            >
-              Restaurer vers Dossiers reçus
-            </button>
+            {canReject && (
+              <button
+                type="button"
+                className={`btn btn-danger-outline btn-sm${canReject ? '' : ' is-disabled'}`}
+                disabled={!canReject}
+                title={
+                  dossier.stage === 0
+                    ? 'Ce dossier est déjà rejeté.'
+                    : dossier.stage === 5
+                      ? 'Un dossier déposé avec succès ne peut plus être rejeté.'
+                      : 'Rejeter ce dossier vers « Dossiers rejetés ».'
+                }
+                onClick={() => canReject && setConfirm({ kind: 'rejeter', motif: '' })}
+              >
+                Rejeter le dossier
+              </button>
+            )}
+            {canRestore && (
+              <button
+                type="button"
+                className={`btn btn-outline btn-sm${canRestore ? '' : ' is-disabled'}`}
+                disabled={!canRestore}
+                title={
+                  dossier.stage === 0
+                    ? 'Remet ce dossier dans le circuit normal.'
+                    : 'Disponible uniquement pour un dossier rejeté.'
+                }
+                onClick={() => canRestore && setConfirm({ kind: 'restaurer' })}
+              >
+                Restaurer vers Dossiers reçus
+              </button>
+            )}
           </div>
 
           {isSuperadmin && (
@@ -1369,7 +1434,7 @@ export function DossierModal({
             <div className="modal-head">
               <h3>Supprimer le dossier {dossier.reference}</h3>
               <button type="button" className="x" onClick={() => setDeleteModalOpen(false)}>
-                ×
+                <X size={18} className="i" aria-hidden="true" />
               </button>
             </div>
             <div className="modal-body">

@@ -16,6 +16,7 @@
 // glyphs in its default fonts, so those emoji rendered as a bare two-letter
 // tag ("FR") — both inside a native <select> and in plain page content —
 // on every Windows browser, not just inside <select>.
+import { ChevronDown } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AsYouType, getExampleNumber, parsePhoneNumberFromString } from 'libphonenumber-js';
 import examples from 'libphonenumber-js/examples.mobile.json';
@@ -146,7 +147,7 @@ export function CountryPhoneInput({
       >
         {selected && <Flag iso2={selected.iso2} />}
         <span>+{selected?.dialCode}</span>
-        <span className="chev">▾</span>
+        <ChevronDown size={14} className="chev" aria-hidden="true" />
       </button>
 
       {open && (

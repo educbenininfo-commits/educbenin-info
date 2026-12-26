@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import type { LucideIcon } from 'lucide-react';
 
 export function StatCard({
@@ -7,6 +8,8 @@ export function StatCard({
   chip = '',
   caption,
   featured = false,
+  href,
+  onClick,
 }: {
   label: string;
   value: React.ReactNode;
@@ -15,17 +18,34 @@ export function StatCard({
   chip?: string;
   caption?: React.ReactNode;
   featured?: boolean;
+  /** Opens the list behind the figure. */
+  href?: string;
+  onClick?: () => void;
 }) {
-  return (
-    <div className={`stat-card${featured ? ' featured' : ''}`}>
-      <div className="top">
+  const body = (
+    <>
+      <span className="top">
         <span className="lbl">{label}</span>
         <span className={`icon-chip ${chip}`}>
           <Icon />
         </span>
-      </div>
-      <div className="val">{value}</div>
-      {caption && <div className="cap">{caption}</div>}
-    </div>
+      </span>
+      <span className="val">{value}</span>
+      {caption && <span className="cap">{caption}</span>}
+    </>
+  );
+  const className = `stat-card${featured ? ' featured' : ''}`;
+  if (onClick)
+    return (
+      <button type="button" className={className} onClick={onClick}>
+        {body}
+      </button>
+    );
+  return href ? (
+    <Link href={href} className={className}>
+      {body}
+    </Link>
+  ) : (
+    <div className={className}>{body}</div>
   );
 }

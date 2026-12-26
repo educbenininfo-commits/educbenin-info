@@ -13,6 +13,7 @@
 // there is no install path at all, so the button stays hidden rather than
 // promising something that can't work.
 
+import { Share, SquarePlus, Download, Check, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 
@@ -133,7 +134,7 @@ export function InstallPrompt() {
           aria-label="Fermer cette suggestion"
           onClick={dismissForGood}
         >
-          ×
+          <X size={16} className="i" aria-hidden="true" />
         </button>
       </div>
 
@@ -151,13 +152,17 @@ export function InstallPrompt() {
             {platform === 'ios' ? (
               <ol className="pwa-modal-steps">
                 <li>
-                  <span className="pwa-step-icn">⬆️</span>
+                  <span className="pwa-step-icn">
+                    <Share size={16} className="i" aria-hidden="true" />
+                  </span>
                   <span>
                     Ouvrez Educ Bénin dans Safari, touchez <strong>Partager</strong>.
                   </span>
                 </li>
                 <li>
-                  <span className="pwa-step-icn">📲</span>
+                  <span className="pwa-step-icn">
+                    <SquarePlus size={16} className="i" aria-hidden="true" />
+                  </span>
                   <span>
                     Choisissez <strong>Sur l&rsquo;écran d&rsquo;accueil</strong>, puis{' '}
                     <strong>Ajouter</strong>.
@@ -167,13 +172,17 @@ export function InstallPrompt() {
             ) : (
               <ol className="pwa-modal-steps">
                 <li>
-                  <span className="pwa-step-icn">⬇️</span>
+                  <span className="pwa-step-icn">
+                    <Download size={16} className="i" aria-hidden="true" />
+                  </span>
                   <span>
                     Touchez <strong>Installer</strong> ci-dessous.
                   </span>
                 </li>
                 <li>
-                  <span className="pwa-step-icn">✅</span>
+                  <span className="pwa-step-icn">
+                    <Check size={16} className="i" aria-hidden="true" />
+                  </span>
                   <span>Confirmez dans la fenêtre proposée par votre navigateur.</span>
                 </li>
               </ol>

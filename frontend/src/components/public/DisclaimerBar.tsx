@@ -1,3 +1,4 @@
+import { Info } from 'lucide-react';
 import Link from 'next/link';
 import { ecoleElidedArticle } from '@/lib/ecole-display';
 
@@ -8,7 +9,8 @@ export function DisclaimerBar({ ecoleNom }: { ecoleNom?: string }) {
   return (
     <div className="disclaimer-bar-bleed">
       <div className="disclaimer-bar pw">
-        ⓘ&nbsp; Educ Bénin est un service d&rsquo;accompagnement indépendant — il ne se substitue{' '}
+        <Info size={14} className="i" aria-hidden="true" /> Educ Bénin est un service
+        d&rsquo;accompagnement indépendant — il ne se substitue{' '}
         {ecoleNom ? (
           <>ni à {ecoleElidedArticle(ecoleNom)} ni à l&rsquo;UAC.</>
         ) : (

@@ -31,6 +31,7 @@ beforeEach(() => {
   mockRateLimit.mockResolvedValue(null);
   // Finance queries (6-month window + open dossiers) default to no rows.
   prismaMock.dossier.findMany.mockResolvedValue([] as never);
+  prismaMock.adminAction.findMany.mockResolvedValue([] as never);
 });
 
 describe('GET /api/admin/dossiers/summary', () => {
@@ -85,7 +86,7 @@ describe('GET /api/admin/dossiers/summary', () => {
     expect(enAttenteArgs?.orderBy).toEqual({ stageChangedAt: 'asc' });
   });
 
-  it('builds activiteRecente from createdAt/authSubmittedAt/stageChangedAt, newest first, skipping a no-op stageChangedAt', async () => {
+  it('builds activiteRecente from candidate sends and team actions, newest first', async () => {
     const created = new Date('2026-09-01T00:00:00Z');
     vi.mocked(prismaMock.dossier.groupBy).mockResolvedValueOnce([] as never);
     prismaMock.dossier.findMany.mockResolvedValueOnce([] as never); // enAttente
@@ -110,14 +111,45 @@ describe('GET /api/admin/dossiers/summary', () => {
       },
     ] as never);
 
+    prismaMock.adminAction.findMany.mockResolvedValueOnce([
+      {
+        action: 'dossier.open',
+        targetId: 'd1',
+        createdAt: new Date('2026-09-04T00:00:00Z'),
+        actor: { name: 'Compte exemple', email: 'x@test.local' },
+      },
+      {
+        action: 'dossier.advance',
+        targetId: 'deleted',
+        createdAt: new Date('2026-09-05T00:00:00Z'),
+        actor: { name: null, email: 'x@test.local' },
+      },
+    ] as never);
+    prismaMock.dossier.findMany
+      .mockResolvedValueOnce([] as never) // finance window
+      .mockResolvedValueOnce([] as never) // open dossiers
+      .mockResolvedValueOnce([] as never) // queue
+      .mockResolvedValueOnce([{ id: 'd1', reference: 'EB-202609-001' }] as never); // references
+
     const res = await GET(makeReq());
     const body = (await res.json()) as {
-      activiteRecente: { dossierId: string; reference: string; label: string; at: string }[];
+      activiteRecente: {
+        dossierId: string;
+        reference: string;
+        label: string;
+        at: string;
+        par?: string;
+      }[];
     };
 
-    // d1 contributes 3 events, d2 contributes 1 (creation only) = 4 total, newest first.
+    // d1: opened + form + received, d2: received; the deleted dossier has no reference left.
     expect(body.activiteRecente).toHaveLength(4);
-    expect(body.activiteRecente[0]).toMatchObject({ dossierId: 'd1', label: 'Statut modifié' });
+    expect(body.activiteRecente[0]).toMatchObject({
+      dossierId: 'd1',
+      reference: 'EB-202609-001',
+      label: 'Dossier ouvert',
+      par: 'Compte exemple',
+    });
     expect(body.activiteRecente[1]).toMatchObject({
       dossierId: 'd1',
       label: "Formulaire d'authentification reçu",
@@ -125,6 +157,38 @@ describe('GET /api/admin/dossiers/summary', () => {
     expect(
       body.activiteRecente.some((e) => e.dossierId === 'd2' && e.label === 'Nouveau dossier reçu'),
     ).toBe(true);
+  });
+
+  it('gives the four figures and the dossiers waiting for the team, oldest first', async () => {
+    vi.mocked(prismaMock.dossier.groupBy).mockResolvedValueOnce([
+      { stage: 5, _count: { _all: 7 } },
+    ] as never);
+    const row = (id: string, days: number, correction = false) => ({
+      id,
+      reference: id,
+      nom: 'E',
+      prenom: 'X',
+      stage: 1,
+      stageChangedAt: new Date(Date.now() - days * 86_400_000),
+      createdAt: new Date(),
+      correctionRequestedAt: correction ? new Date() : null,
+      ecole: { nom: 'FSS' },
+      categorie: { libelle: 'Master', libelleCourt: null },
+    });
+    prismaMock.dossier.findMany
+      .mockResolvedValueOnce([] as never)
+      .mockResolvedValueOnce([] as never)
+      .mockResolvedValueOnce([] as never)
+      .mockResolvedValueOnce([] as never)
+      .mockResolvedValueOnce([row('old', 9), row('wait', 8, true), row('new', 1)] as never);
+
+    const body = (await (await GET(makeReq())).json()) as {
+      queue: unknown;
+      aTraiter: { id: string; ecoleNom: string; categorieLabel: string }[];
+    };
+    expect(body.queue).toEqual({ aTraiter: 2, enRetard: 2, incomplets: 1, traites: 7 });
+    expect(body.aTraiter.map((d) => d.id)).toEqual(['old', 'new']);
+    expect(body.aTraiter[0]).toMatchObject({ ecoleNom: 'FSS', categorieLabel: 'Master' });
   });
 
   it('propagates 403 from requireAdmin without querying Prisma', async () => {

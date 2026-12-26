@@ -28,13 +28,19 @@ import {
 import { SPECIALTIES } from '@/lib/specialties';
 import type { TeamResponse } from '@/lib/admin-team-api';
 import type { TarifsResponse, TarifBaremeRow } from '@/lib/admin-tarifs-api';
+import { isLate, lateDays, type QueueCounts } from '@/lib/dossier-queue';
+import { ecoleBadgeClass } from '@/lib/ecole-display';
+import { StatCard } from '@/components/backoffice/StatCard';
+import { Notice } from '@/components/ui/Notice';
 import { useBackofficeAdmin } from '@/contexts/BackofficeAdminContext';
 import { canOnModule } from '@/lib/backoffice-nav';
 import { fetchMaintenanceState, setMaintenanceMode } from '@/lib/admin-maintenance-api';
 import {
   Activity,
+  ArrowRight,
   BadgeCheck,
   Banknote,
+  ChevronRight,
   Clock,
   FileCheck2,
   FileClock,
@@ -42,29 +48,36 @@ import {
   FileX2,
   Hourglass,
   Inbox,
+  PenLine,
   PieChart,
   TrendingUp,
   Wallet,
   type LucideIcon,
 } from 'lucide-react';
 
-interface EnAttenteRow {
+interface QueueRow {
   id: string;
   reference: string;
   nom: string;
   prenom: string;
   stage: number;
   stageChangedAt: string;
+  correctionRequestedAt: string | null;
+  ecoleNom: string;
+  categorieLabel: string;
 }
 interface ActivityEvent {
   dossierId: string;
   reference: string;
   label: string;
   at: string;
+  /** Name of the team member, null when the candidate did it. */
+  par: string | null;
 }
 interface SummaryResponse {
   kpis: Record<string, number>;
-  enAttente: EnAttenteRow[];
+  queue: QueueCounts;
+  aTraiter: QueueRow[];
   activiteRecente: ActivityEvent[];
   finance?: FinanceSummary;
 }
@@ -89,10 +102,10 @@ interface FinanceSummary {
 }
 
 const MOYEN_COLORS: Record<string, string> = {
-  'Mobile Money': '#1d4ed8',
-  Espèces: '#d97706',
-  Virement: '#94a3b8',
-  'Non renseigné': '#cbd5e1',
+  'Mobile Money': 'var(--prod-primary)',
+  Espèces: 'var(--prod-gold)',
+  Virement: 'var(--prod-success)',
+  'Non renseigné': 'var(--prod-ink-faint)',
 };
 
 interface DossiersResponse {
@@ -105,6 +118,9 @@ function tarifPrixLabel(b: TarifBaremeRow): string {
   const n = b.montants ? Object.keys(b.montants).length : 0;
   return `Personnalisé (${n} catégorie${n > 1 ? 's' : ''})`;
 }
+
+const headline = (n: number) =>
+  n === 0 ? 'Aucun dossier à traiter' : `${n} dossier${n > 1 ? 's' : ''} à traiter`;
 
 export default function TableauDeBordPage() {
   const searchParams = useSearchParams();
@@ -155,10 +171,17 @@ export default function TableauDeBordPage() {
   // useApi's cache is shared by URL — these two calls hit the exact same
   // cache entries DossiersList/RejectedDossiersList use, so searching from
   // here after having just visited Dossiers (or vice versa) is instant.
-  const { data: summary, loading } = useApi<SummaryResponse>('/api/admin/dossiers/summary', {
+  const {
+    data: summary,
+
+    error,
+    refresh,
+  } = useApi<SummaryResponse>('/api/admin/dossiers/summary', {
     skip: !canReadDossiers,
   });
   const finance = summary?.finance;
+  const queue = summary?.queue;
+  const oldest = summary?.aTraiter[0];
   const money = (n: number | undefined) => (n === undefined ? '—' : fmtF2(n));
 
   // Global search — the Tableau de bord's search box is the one entry point
@@ -235,7 +258,7 @@ export default function TableauDeBordPage() {
             {matchingDossiers.map((d) => (
               <Link
                 key={d.id}
-                href={`/admin/dossiers${qs}`}
+                href={`/admin/dossiers?ouvrir=${d.id}`}
                 className="alert-row"
                 style={{ display: 'flex' }}
               >
@@ -329,8 +352,7 @@ export default function TableauDeBordPage() {
     <>
       <div className="bo-page-head">
         <div>
-          <h3 className="bo-h1">Ravi de vous revoir, {firstName}</h3>
-          <div className="bo-sub">Le point sur les dossiers d&rsquo;accompagnement Educ Bénin.</div>
+          <h3 className="bo-h1">Tableau de bord</h3>
         </div>
 
         {isSuperadmin && (
@@ -385,28 +407,161 @@ export default function TableauDeBordPage() {
 
       {canReadDossiers ? (
         <>
-          <div className="dash-kpis">
+          {error && (
+            <Notice tone="error">
+              {summary
+                ? 'Mise à jour impossible : vous voyez les derniers chiffres connus.'
+                : 'Les dossiers ne se chargent pas. Vérifiez votre connexion.'}{' '}
+              <button type="button" className="link-btn" onClick={() => void refresh()}>
+                Réessayer
+              </button>
+            </Notice>
+          )}
+
+          <section className="banner dash-banner">
+            <div className="grow">
+              <div className="cap-title">Bonjour {firstName}</div>
+              <h2>{queue ? headline(queue.aTraiter) : 'Chargement de vos dossiers…'}</h2>
+              <p>
+                {queue &&
+                  (queue.enRetard > 0
+                    ? `${queue.enRetard} sans mouvement depuis plus de 5 jours.`
+                    : 'Aucun retard.')}
+              </p>
+            </div>
+            {oldest && (
+              <Link href={`/admin/dossiers?ouvrir=${oldest.id}`} className="btn btn-primary">
+                Traiter le plus ancien <ArrowRight size={17} />
+              </Link>
+            )}
+          </section>
+
+          <div className="stat-grid kpi-4">
+            <StatCard
+              label="À traiter"
+              value={queue?.aTraiter ?? '—'}
+              icon={Inbox}
+              caption="À vous de jouer"
+              href="/admin/dossiers?vue=a-traiter"
+            />
+            <StatCard
+              label="En retard"
+              value={queue?.enRetard ?? '—'}
+              icon={Clock}
+              chip="danger"
+              caption="Plus de 5 jours sans mouvement"
+              href="/admin/dossiers?vue=en-retard"
+            />
+            <StatCard
+              label="Incomplets"
+              value={queue?.incomplets ?? '—'}
+              icon={PenLine}
+              chip="warning"
+              caption="Correction attendue du candidat"
+              href="/admin/dossiers?vue=incomplets"
+            />
+            <StatCard
+              label="Traités"
+              value={queue?.traites ?? '—'}
+              icon={FileCheck2}
+              chip="success"
+              caption="Déposés avec succès"
+              href="/admin/dossiers?vue=5"
+            />
+          </div>
+
+          <div className="two-col" style={{ marginTop: 22 }}>
+            <div className="panel">
+              <h3>À traiter en premier</h3>
+              <div className="sub">Les plus anciens d&rsquo;abord</div>
+              {!summary ? (
+                <p className="hint">{error ? 'Non chargé.' : 'Chargement…'}</p>
+              ) : summary.aTraiter.length === 0 ? (
+                <div className="empty-state">
+                  <div className="tile">
+                    <Inbox size={20} />
+                  </div>
+                  <strong>Tout est à jour</strong>
+                  Les prochaines demandes arriveront ici.
+                </div>
+              ) : (
+                <>
+                  {summary.aTraiter.slice(0, 6).map((d) => (
+                    <Link key={d.id} href={`/admin/dossiers?ouvrir=${d.id}`} className="q-row">
+                      <span className="grow">
+                        <strong>{displayName(d.nom, d.prenom)}</strong>
+                        <span className="hint">
+                          {d.reference}, {STAGE_NAMES[d.stage]?.toLowerCase()}
+                        </span>
+                      </span>
+                      <span className={`badge-ecole ${ecoleBadgeClass(d.ecoleNom)}`}>
+                        {d.ecoleNom} · {d.categorieLabel}
+                      </span>
+                      {isLate(d) && <span className="pill danger">{lateDays(d)} j de retard</span>}
+                      <ChevronRight size={17} aria-hidden="true" />
+                    </Link>
+                  ))}
+                  {summary.aTraiter.length > 6 && (
+                    <Link
+                      href="/admin/dossiers?vue=a-traiter"
+                      className="btn btn-outline btn-block"
+                    >
+                      Voir les {summary.queue.aTraiter} dossiers à traiter
+                    </Link>
+                  )}
+                </>
+              )}
+            </div>
+            <div className="panel">
+              <h3>Activité récente</h3>
+              <div className="sub">Candidats et équipe</div>
+              {!summary ? (
+                <p className="hint">{error ? 'Non chargé.' : 'Chargement…'}</p>
+              ) : summary.activiteRecente.length === 0 ? (
+                <div className="empty-state">
+                  <div className="tile">
+                    <Activity size={20} />
+                  </div>
+                  <strong>Pas encore d&rsquo;activité</strong>
+                  Les actions sur les dossiers s&rsquo;afficheront ici.
+                </div>
+              ) : (
+                summary.activiteRecente.map((a, i) => (
+                  <Link
+                    key={`${a.dossierId}-${i}`}
+                    href={`/admin/dossiers?ouvrir=${a.dossierId}`}
+                    className="q-row"
+                  >
+                    <span className="grow">
+                      {a.label}
+                      <span className="hint">
+                        {a.par ?? 'Candidat'}, {formatRelativeTime(a.at)}
+                      </span>
+                    </span>
+                  </Link>
+                ))
+              )}
+            </div>
+          </div>
+
+          <div className="dash-kpis" style={{ marginTop: 26 }}>
             <div id="kpiBlockGeneral">
               <div className="section-lbl" style={{ marginTop: 0 }}>
-                Vue d&rsquo;ensemble de tous les dossiers
+                Tous les dossiers par étape
               </div>
               <div className="stat-grid kpi-6">
-                {KPI_DEFS.map((k) => {
-                  const Icon = k.icon;
-                  return (
-                    <div key={k.key} className="stat-card">
-                      <div className="top">
-                        <span className="lbl">{k.l}</span>
-                        <span className={`icon-chip ${k.chip}`}>
-                          <Icon />
-                        </span>
-                      </div>
-                      <div className="val">
-                        {loading && !summary ? '—' : (summary?.kpis[k.key] ?? 0)}
-                      </div>
-                    </div>
-                  );
-                })}
+                {KPI_DEFS.filter((k) => k.key !== '0' || canReadRejetes).map((k) => (
+                  <StatCard
+                    key={k.key}
+                    label={k.l}
+                    icon={k.icon}
+                    chip={k.chip}
+                    value={summary ? (summary.kpis[k.key] ?? 0) : '—'}
+                    href={
+                      k.key === '0' ? '/admin/dossiers-rejetes' : `/admin/dossiers?vue=${k.key}`
+                    }
+                  />
+                ))}
               </div>
             </div>
             <div id="kpiBlockFinance">
@@ -459,7 +614,7 @@ export default function TableauDeBordPage() {
               {finance ? (
                 <FinanceChart months={finance.months} />
               ) : (
-                <p className="hint">Chargement…</p>
+                <p className="hint">{error ? 'Non chargé.' : 'Chargement…'}</p>
               )}
             </div>
             <div className="panel">
@@ -489,71 +644,6 @@ export default function TableauDeBordPage() {
                   </div>
                 ))}
               </div>
-            </div>
-          </div>
-
-          <div className="two-col" style={{ marginTop: 22 }}>
-            <div className="panel">
-              <h3>
-                <span className="icon-chip warning">
-                  <Clock />
-                </span>
-                Dossiers en attente depuis plus de 5 jours
-              </h3>
-              <div className="sub">Nécessitent une action de l&rsquo;équipe</div>
-              {(() => {
-                if (loading && !summary) return <p className="hint">Chargement…</p>;
-                const rows = summary?.enAttente ?? [];
-                if (rows.length === 0) {
-                  return (
-                    <div className="empty-state">
-                      <div className="tile">
-                        <Inbox size={20} />
-                      </div>
-                      <strong>Rien en attente</strong>
-                      Aucun dossier en attente depuis plus de 5 jours.
-                    </div>
-                  );
-                }
-                return rows.map((d) => (
-                  <div key={d.id} className="alert-row">
-                    <span>
-                      {d.reference} · {displayName(d.nom, d.prenom)}
-                    </span>
-                    <span className={`pill ${pillClass(d.stage)}`}>{STAGE_NAMES[d.stage]}</span>
-                  </div>
-                ));
-              })()}
-            </div>
-            <div className="panel">
-              <h3>
-                <span className="icon-chip violet">
-                  <Activity />
-                </span>
-                Activité récente
-              </h3>
-              <div className="sub">Dernières actions du back-office</div>
-              {(() => {
-                if (loading && !summary) return <p className="hint">Chargement…</p>;
-                const rows = summary?.activiteRecente ?? [];
-                if (rows.length === 0) {
-                  return (
-                    <div className="empty-state">
-                      <div className="tile">
-                        <Activity size={20} />
-                      </div>
-                      <strong>Pas encore d&rsquo;activité</strong>
-                      Les dernières actions de l&rsquo;équipe s&rsquo;afficheront ici.
-                    </div>
-                  );
-                }
-                return rows.map((a, i) => (
-                  <div key={`${a.dossierId}-${i}`} className="alert-row">
-                    <span>{a.label}</span>
-                    <span className="pill neutral">{formatRelativeTime(a.at)}</span>
-                  </div>
-                ));
-              })()}
             </div>
           </div>
         </>

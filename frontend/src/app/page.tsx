@@ -9,7 +9,15 @@ export const dynamic = 'force-dynamic';
 
 import { cachedListEcolesForGrid, cachedGetContactSettings } from '@/lib/server/public-cache';
 import Link from 'next/link';
-import { ArrowRight, BadgeCheck, BellRing, FileCheck2, GraduationCap } from 'lucide-react';
+import {
+  ArrowRight,
+  BadgeCheck,
+  BellRing,
+  Check,
+  FileCheck2,
+  GraduationCap,
+  Info,
+} from 'lucide-react';
 import { PublicNav } from '@/components/public/PublicNav';
 import { PublicBottomNav } from '@/components/public/PublicBottomNav';
 import { HowItWorksSection } from '@/components/public/HowItWorksSection';
@@ -59,8 +67,8 @@ export default async function Home() {
 
       <div className="disclaimer-bar-bleed">
         <div className="disclaimer-bar pw">
-          ⓘ&nbsp; Educ Bénin est un service d&rsquo;accompagnement indépendant — il ne se substitue
-          ni à la FSS ni à l&rsquo;UAC.
+          <Info size={14} className="i" aria-hidden="true" /> Educ Bénin est un service
+          d&rsquo;accompagnement indépendant — il ne se substitue ni à la FSS ni à l&rsquo;UAC.
           <Link href="/non-affiliation">En savoir plus</Link>
         </div>
       </div>
@@ -108,7 +116,13 @@ export default async function Home() {
               <div className="phone-track">
                 {HERO_TRACK.map((row, i) => (
                   <div key={row.label} className={`row ${row.state}`}>
-                    <span className="num">{row.state === 'done' ? '✓' : i + 1}</span>
+                    <span className="num">
+                      {row.state === 'done' ? (
+                        <Check size={13} className="i" aria-hidden="true" />
+                      ) : (
+                        i + 1
+                      )}
+                    </span>
                     <span className="label">{row.label}</span>
                   </div>
                 ))}
@@ -179,7 +193,9 @@ export default async function Home() {
           </div>
 
           <div className="callout info" style={{ marginTop: 24 }}>
-            <span className="icn">ⓘ</span>
+            <span className="icn">
+              <Info size={17} className="i" aria-hidden="true" />
+            </span>
             <span>
               Vous désirez vous inscrire dans une autre filière de l&rsquo;UAC ? Veuillez{' '}
               <a href="#suggestion">la suggérer</a>. Merci.

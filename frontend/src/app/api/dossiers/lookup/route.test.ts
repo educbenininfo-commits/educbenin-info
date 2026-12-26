@@ -28,6 +28,11 @@ describe('GET /api/dossiers/lookup', () => {
       ficheUploaded: false,
       recepisseUploaded: false,
       recepisseUrl: null,
+      createdAt: new Date('2026-09-01T08:00:00Z'),
+      stageChangedAt: new Date('2026-09-03T08:00:00Z'),
+      correctionRequestedAt: null,
+      correctionToken: 'secret-token',
+      categorie: { libelle: 'Master', libelleCourt: null },
       comments: [],
     } as never);
 
@@ -43,6 +48,11 @@ describe('GET /api/dossiers/lookup', () => {
       comments: [],
       ecoleNom: null,
       authStatus: 'todo',
+      receivedAt: '2026-09-01T08:00:00.000Z',
+      stageChangedAt: '2026-09-03T08:00:00.000Z',
+      // Only that a correction is awaited: never the link, which opens the form.
+      correctionRequestedAt: null,
+      programme: 'Master',
     });
     expect(prismaMock.dossier.findFirst).toHaveBeenCalledWith({
       where: { reference: 'EB-202609-001', whatsapp: '+229 97 00 00 00' },
@@ -73,6 +83,8 @@ describe('GET /api/dossiers/lookup', () => {
     prismaMock.dossier.findFirst.mockResolvedValueOnce({
       reference: 'EB-202609-001',
       comments: [],
+      createdAt: new Date(),
+      stageChangedAt: new Date(),
       ecole: { nom: 'INMeS' },
       ...over,
     } as never);

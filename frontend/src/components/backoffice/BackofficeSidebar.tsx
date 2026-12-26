@@ -26,7 +26,9 @@ export function BackofficeSidebar({
   const [isPhone, setIsPhone] = useState(false);
   useEffect(() => {
     try {
-      if (localStorage.getItem('bo-sidebar-collapsed') === '1') setCollapsedPref(true);
+      // Icons only on a tablet, unless the person chose otherwise.
+      const pref = localStorage.getItem('bo-sidebar-collapsed');
+      setCollapsedPref(pref ? pref === '1' : window.innerWidth <= 1100);
     } catch {
       /* storage blocked */
     }

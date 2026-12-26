@@ -30,9 +30,9 @@ export default async function DemandeInmesCycle1Page() {
       tarifDepart={categorie.tarifDepart}
       tarifNote="Tarif indicatif, à confirmer avant chaque confirmation de dossier."
       categorieId={categorie.id}
-      filiereOptions={categorie.filieres.map((f) => ({ id: f.id, label: f.nom }))}
+      choices={categorie.filieres.map((f) => ({ id: f.id, label: f.nom }))}
       independenceSuffix="l'INMeS"
-      stepsSummary="2 étapes, environ 3 minutes."
+      duration="environ 3 minutes"
     />
   );
 }

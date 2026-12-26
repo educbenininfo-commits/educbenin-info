@@ -10,7 +10,36 @@ import { prisma } from '@/lib/server/prisma';
 import { verifyCsrf } from '@/lib/server/auth';
 import { logAdminAction } from '@/lib/server/admin/audit';
 import { withSignedFileUrls } from '@/lib/server/dossiers/resolve-file-urls';
+import { log } from '@/lib/server/observability/log';
 import { deleteObject } from '@/lib/server/upload/supabase-storage-client';
+
+// The sheet is fetched again after every action: one trace per visit is enough.
+const OPEN_TRACE_MS = 30 * 60 * 1000;
+
+/** Keeps who opened a dossier and when. Never blocks the reading of the dossier. */
+async function traceOpening(actorId: string, dossierId: string): Promise<void> {
+  try {
+    const recent = await prisma.adminAction.findFirst({
+      where: {
+        actorId,
+        action: 'dossier.open',
+        targetType: 'Dossier',
+        targetId: dossierId,
+        createdAt: { gt: new Date(Date.now() - OPEN_TRACE_MS) },
+      },
+      select: { id: true },
+    });
+    if (recent) return;
+    await logAdminAction(prisma, {
+      actorId,
+      action: 'dossier.open',
+      targetType: 'Dossier',
+      targetId: dossierId,
+    });
+  } catch (err) {
+    log.warn('dossiers: opening trace failed', { err: String(err) });
+  }
+}
 
 export async function GET(
   req: NextRequest,
@@ -38,6 +67,7 @@ export async function GET(
   const { ecole, categorie, filiere, ...dossier } = row;
   const denied = auth.deniedFor(dossier.stage);
   if (denied) return denied;
+  await traceOpening(auth.admin.id, id);
 
   return NextResponse.json({
     dossier: await withSignedFileUrls(dossier),

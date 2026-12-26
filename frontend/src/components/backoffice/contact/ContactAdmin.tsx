@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { CheckCheck, Eye, Inbox, MailPlus, Settings2 } from 'lucide-react';
+import { CheckCheck, Eye, Inbox, Mail, MailPlus, MessageCircle, Settings2 } from 'lucide-react';
 import { StatCard } from '@/components/backoffice/StatCard';
 import { DateRangeFilter } from '@/components/backoffice/DateRangeFilter';
 import { DATE_RANGE_LABELS, inDateRange, type DateRangePreset } from '@/lib/date-range';
@@ -243,10 +243,15 @@ export function ContactAdmin() {
                   </div>
                   <p className="contact-msg-body">{m.message}</p>
                   <div className="contact-msg-meta">
-                    {m.email && <a href={`mailto:${m.email}`}>✉ {m.email}</a>}
+                    {m.email && (
+                      <a href={`mailto:${m.email}`}>
+                        <Mail size={16} className="i" aria-hidden="true" /> {m.email}
+                      </a>
+                    )}
                     {m.telephone && (
                       <a href={whatsappLink(m.telephone)} target="_blank" rel="noopener noreferrer">
-                        ✆ {formatWhatsapp(m.telephone)}
+                        <MessageCircle size={16} className="i" aria-hidden="true" />{' '}
+                        {formatWhatsapp(m.telephone)}
                       </a>
                     )}
                     <span className="hint">{formatDateTime(m.createdAt)}</span>

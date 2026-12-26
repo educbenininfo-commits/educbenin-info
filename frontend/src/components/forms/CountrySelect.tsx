@@ -33,7 +33,7 @@ export function CountrySelect({
       </option>
       {COUNTRIES.map((c) => (
         <option key={c.iso2} value={c.iso2}>
-          {c.flag} {c.nameFr}
+          {c.nameFr}
         </option>
       ))}
     </select>

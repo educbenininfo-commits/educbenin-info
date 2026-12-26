@@ -14,7 +14,7 @@ import { DisclaimerBar } from '@/components/public/DisclaimerBar';
 import { PublicFooter } from '@/components/public/PublicFooter';
 import { SimpleHero } from '@/components/public/SimpleHero';
 import { HeroPanel } from '@/components/public/HeroPanel';
-import { BellRing, GraduationCap, School, Stethoscope } from 'lucide-react';
+import { ArrowRight, BellRing, GraduationCap, School, Stethoscope } from 'lucide-react';
 import { HowItWorksSection } from '@/components/public/HowItWorksSection';
 import { countLabel } from '@/lib/count-label';
 import { FiliereCardGrid } from '@/components/public/FiliereCardGrid';
@@ -158,7 +158,9 @@ function CategorieCard({
       </span>
       <h3>{categorie.libelle}</h3>
       <p>{categorie.description}</p>
-      <span className="cta">Faire ma demande →</span>
+      <span className="cta">
+        Faire ma demande <ArrowRight size={16} className="i" aria-hidden="true" />
+      </span>
     </Link>
   );
 }

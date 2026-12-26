@@ -1,5 +1,9 @@
 # Educ Bénin — Spécification de design
 
+> **Depuis le 26/12/2026, les règles visuelles de ce document sont remplacées** par la refonte
+> décrite dans `CLAUDE.md` (« Design produit ») et les maquettes `docs/maquettes/etape-2/`.
+> Il reste la référence pour les textes et la logique non redéfinis depuis.
+
 > **Document de référence de design, faisant foi.** Il est construit à partir de l'audit intégral du fichier prototype `educbenin-prototype.html` (1592 lignes, HTML+CSS+JS dans un seul fichier, testé exhaustivement — voir `README.md` à la racine de ce dossier). Toutes les valeurs (couleurs, tailles, espacements, textes) sont recopiées **telles quelles** depuis le code source — aucune valeur n'est approximée ni inventée. Les rares points encore ouverts côté produit (règles de validation non définies, contenus juridiques à compléter, etc.) sont signalés explicitement dans la section « Récapitulatif des points à trancher » à la fin de chaque écran concerné, et ne doivent pas être comblés par extrapolation.
 >
 > Rappel de contexte important : ce prototype est un **outil de design simulé**, pas un site responsive réel. Le rail de gauche liste les 15 écrans (tous coexistent dans le DOM, cachés par `display:none` sauf `.screen.active`). Le bouton Bureau/Mobile de la barre d'outils (`#deviceSeg`) ajoute une classe `.mobile` à `#frame`, qui borne sa largeur à 390px et déclenche des règles CSS à l'intérieur d'une **container query** `@container frame (max-width:760px)` — c'est cette container query qui contient toutes les règles "mobile" du produit réel. Il existe une **deuxième** media query, `@media (max-width:860px)`, qui ne concerne que le chrome de l'outil de prototypage lui-même (rail devient horizontal, etc.) — à ne pas confondre avec la précédente, et à ignorer pour la reconstruction du produit réel.

@@ -67,7 +67,11 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
         nationalite: true,
         authSentAt: true,
         authSubmittedAt: true,
+        createdAt: true,
+        stageChangedAt: true,
+        correctionRequestedAt: true,
         ecole: { select: { nom: true } },
+        categorie: { select: { libelle: true, libelleCourt: true } },
         comments: {
           where: { type: 'public' },
           orderBy: { createdAt: 'asc' },
@@ -95,6 +99,10 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
       recepisseUrl,
       ecoleNom: dossier.ecole?.nom ?? null,
       authStatus: authStatusOf(dossier),
+      receivedAt: dossier.createdAt,
+      stageChangedAt: dossier.stageChangedAt,
+      correctionRequestedAt: dossier.correctionRequestedAt ?? null,
+      programme: dossier.categorie?.libelleCourt ?? dossier.categorie?.libelle ?? null,
       comments: dossier.comments.map((c) => ({
         id: c.id,
         text: c.text,

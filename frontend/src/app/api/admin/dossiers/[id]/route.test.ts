@@ -65,6 +65,33 @@ beforeEach(() => {
   mockVerifyCsrf.mockReturnValue(null);
 });
 
+describe('trace of who opened a dossier', () => {
+  const openIt = () => {
+    prismaMock.dossier.findUnique.mockResolvedValueOnce({ id: 'd1', stage: 1 } as never);
+    return GET(makeReq('d1'), paramsOf('d1'));
+  };
+
+  it('records the opening', async () => {
+    prismaMock.adminAction.findFirst.mockResolvedValueOnce(null);
+    await openIt();
+    expect(mockLogAdminAction).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ action: 'dossier.open', targetId: 'd1' }),
+    );
+  });
+
+  it('does not repeat it when the same person reloads the sheet', async () => {
+    prismaMock.adminAction.findFirst.mockResolvedValueOnce({ id: 'a' } as never);
+    await openIt();
+    expect(mockLogAdminAction).not.toHaveBeenCalled();
+  });
+
+  it('still shows the dossier when the trace cannot be written', async () => {
+    prismaMock.adminAction.findFirst.mockRejectedValueOnce(new Error('db'));
+    expect((await openIt()).status).toBe(200);
+  });
+});
+
 describe('GET /api/admin/dossiers/[id]', () => {
   it('returns the full dossier with comments ordered oldest-first', async () => {
     prismaMock.dossier.findUnique.mockResolvedValueOnce({

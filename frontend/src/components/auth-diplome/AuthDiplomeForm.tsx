@@ -1,21 +1,27 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
-import {
-  fetchAuthFormState,
-  submitAuthForm,
-  DossierApiError,
-  type AuthTokenState,
-} from '@/lib/dossiers-public-api';
-import { EducBeninLogo } from '@/components/theme/EducBeninLogo';
+import { Send } from 'lucide-react';
+import { fetchAuthFormState, submitAuthForm, type AuthTokenState } from '@/lib/dossiers-public-api';
+import { TokenMessage, TokenPage } from '@/components/public/TokenPage';
+import { Notice } from '@/components/ui/Notice';
+import { ProgressBar } from '@/components/ui/ProgressBar';
+import { PdfField } from '@/components/forms/PdfField';
+import { sendErrorMessage } from '@/lib/demande-messages';
+import { checkTotalSize, MAX_UPLOAD_BYTES, MAX_UPLOAD_MB } from '@/lib/upload-limits';
 import { CountrySelect } from '@/components/forms/CountrySelect';
 import { CountryPhoneInput } from '@/components/forms/CountryPhoneInput';
 import { DatePicker } from '@/components/forms/DatePicker';
-import { UploadHint } from '@/components/forms/UploadHint';
 import { detectDefaultCountry } from '@/lib/countries';
 import { isValidBirthDate, isValidGraduationYear } from '@/lib/form-dates';
 import { DOCTORAT, secondDiplomaTitle } from '@/lib/diploma-requirements';
+
+const MAIL_NOTICE = (
+  <>
+    <strong>Surveillez votre boîte mail.</strong> Vous y recevrez, sous quelques jours, une
+    attestation ou un récépissé pour chaque diplôme.
+  </>
+);
 
 type ViewState = 'loading' | 'ready' | 'submitted' | AuthTokenState;
 
@@ -57,69 +63,17 @@ const REASON_COPY: Record<
   },
 };
 
-// Maps a server error code to a specific, actionable message — previously
-// every failure (expired token, oversized file, invalid e-mail…) showed
-// the exact same generic sentence, which made a fully-filled form look
-// like it was failing for no reason.
-function submitErrorMessage(err: unknown): string {
-  if (err instanceof DossierApiError) {
-    switch (err.code) {
-      case 'TOKEN_EXPIRED':
-        return "Ce lien a expiré. Contactez l'équipe Educ Bénin pour en recevoir un nouveau.";
-      case 'TOKEN_ALREADY_SUBMITTED':
-        return 'Ce formulaire a déjà été soumis pour ce dossier.';
-      case 'TOKEN_WRONG_STAGE':
-      case 'TOKEN_INVALID':
-        return "Ce lien n'est plus valide. Contactez l'équipe Educ Bénin.";
-      case 'FILE_TOO_LARGE':
-        return 'Un des fichiers dépasse 5 Mo. Compressez-le (lien ci-dessus) puis réessayez.';
-      case 'INVALID_MIME':
-      case 'MAGIC_BYTE_MISMATCH':
-        return "Un des fichiers n'est pas un PDF valide.";
-      case 'TIMEOUT':
-        return 'La requête a pris trop de temps. Vérifiez votre connexion et réessayez.';
-      case 'VALIDATION_FAILED':
-        return 'Merci de vérifier vos informations — un champ est probablement mal rempli (adresse e-mail invalide, par exemple).';
-      default:
-        return 'Votre formulaire n’a pas pu être envoyé. Merci de vérifier vos informations et de réessayer.';
-    }
-  }
-  return 'Impossible de contacter le serveur. Vérifiez votre connexion et réessayez.';
-}
-
-function BareHeader() {
-  return (
-    <div className="nav-bleed">
-      <div className="p-nav pw" style={{ justifyContent: 'center' }}>
-        <Link href="/" className="p-logo">
-          <EducBeninLogo height={32} />
-        </Link>
-      </div>
-    </div>
-  );
-}
-
-function MessageScreen({ title, body }: { title: string; body: string }) {
-  return (
-    <div className="prod">
-      <BareHeader />
-      <div className="page-head pw">
-        <div className="k">Formulaire d&rsquo;authentification</div>
-        <h1>{title}</h1>
-        <p>{body}</p>
-      </div>
-    </div>
-  );
-}
+const isEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim());
 
 export function AuthDiplomeForm({ token }: { token: string }) {
   const [view, setView] = useState<ViewState>('loading');
   const [reference, setReference] = useState('');
   // Diploma asked on top of the Bac — depends on the category, null = Bac only.
   const [secondDiploma, setSecondDiploma] = useState<string | null>(DOCTORAT);
-  const [submitting, setSubmitting] = useState(false);
+  const [progress, setProgress] = useState<number | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
-  const [errorFields, setErrorFields] = useState<Set<string>>(new Set());
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [photos, setPhotos] = useState<Record<string, Blob[]>>({});
 
   const [personal, setPersonal] = useState({
     nom: '',
@@ -203,46 +157,82 @@ export function AuthDiplomeForm({ token }: { token: string }) {
         setState((prev) => ({ ...prev, [key]: e.target.value })),
     };
   }
-  const hasErr = (key: string) => errorFields.has(key);
+  const hasErr = (key: string) => key in errors;
+  const message = (key: string) => errors[key] && <span className="err-msg">{errors[key]}</span>;
+  const fileCount = (secondDiploma ? 2 : 1) * (diplomeNonFrancais ? 2 : 1);
+  function document(
+    key: string,
+    label: string,
+    file: File | null,
+    setFile: (file: File | null) => void,
+  ) {
+    return (
+      <div className="field" key={key} role="group" aria-label={label}>
+        <strong className="doc-name">{label}</strong>
+        <PdfField
+          file={file}
+          onFile={(f) => {
+            setFile(f);
+            setErrors(({ [key]: _done, ...rest }) => rest);
+          }}
+          photos={photos[key] ?? []}
+          onPhotos={(list) => setPhotos((prev) => ({ ...prev, [key]: list }))}
+          photoMaxBytes={Math.floor(MAX_UPLOAD_BYTES / fileCount) - 20_000}
+          error={errors[key] ?? null}
+          emptyLabel="Aucun document ajouté"
+        />
+      </div>
+    );
+  }
+  function refuse(found: Record<string, string>) {
+    setErrors(found);
+    setSubmitError('Il reste des points à compléter, indiqués en rouge ci-dessus.');
+    requestAnimationFrame(() =>
+      window.document.querySelector('.wz .err-msg')?.scrollIntoView({ block: 'center' }),
+    );
+  }
 
   async function handleSubmit() {
-    const missing = new Set<string>();
-    for (const [k, v] of Object.entries(personal)) if (!v.trim()) missing.add(`personal.${k}`);
-    for (const [k, v] of Object.entries(bac)) if (!v.trim()) missing.add(`bac.${k}`);
-    if (!documentsBac) missing.add('documentsBac');
-    if (secondDiploma) {
-      for (const [k, v] of Object.entries(doctorat)) if (!v.trim()) missing.add(`doctorat.${k}`);
-      if (!documentsDoctorat) missing.add('documentsDoctorat');
-    }
-    if (diplomeNonFrancais) {
-      if (!documentsBacTraduit) missing.add('documentsBacTraduit');
-      if (secondDiploma && !documentsDoctoratTraduit) missing.add('documentsDoctoratTraduit');
-    }
-    if (missing.size > 0) {
-      setErrorFields(missing);
-      setSubmitError(
-        'Merci de renseigner tous les champs et de joindre les documents requis (en rouge ci-dessus).',
-      );
+    const found: Record<string, string> = {};
+    const check = (group: string, values: object) => {
+      for (const [k, v] of Object.entries(values))
+        if (!String(v).trim()) found[`${group}.${k}`] = 'À compléter.';
+        else if (k === 'email' && !isEmail(String(v)))
+          found[`${group}.${k}`] = 'Adresse incomplète. Exemple : nom@exemple.com';
+        else if (k === 'annee' && !isValidGraduationYear(String(v)))
+          found[`${group}.${k}`] = 'Écrivez l’année en 4 chiffres, par exemple 2016.';
+    };
+    check('personal', personal);
+    check('bac', bac);
+    if (secondDiploma) check('doctorat', doctorat);
+    if (personal.naissance && !isValidBirthDate(personal.naissance))
+      found['personal.naissance'] = 'Vérifiez cette date : jour, mois puis année.';
+    const files = [
+      ['documentsBac', documentsBac, true],
+      ['documentsDoctorat', documentsDoctorat, Boolean(secondDiploma)],
+      ['documentsBacTraduit', documentsBacTraduit, diplomeNonFrancais],
+      [
+        'documentsDoctoratTraduit',
+        documentsDoctoratTraduit,
+        Boolean(secondDiploma) && diplomeNonFrancais,
+      ],
+    ] as const;
+    for (const [key, file, wanted] of files)
+      if (wanted && !file) found[key] = 'Ajoutez ce document en PDF.';
+    if (Object.keys(found).length > 0) return refuse(found);
+
+    const tooBig = checkTotalSize(
+      files.flatMap(([, file, wanted]) => (wanted && file ? [file] : [])),
+    );
+    if (tooBig) {
+      setErrors({});
+      setSubmitError(tooBig);
       return;
     }
 
-    const wrong = new Set<string>();
-    if (!isValidBirthDate(personal.naissance)) wrong.add('personal.naissance');
-    if (!isValidGraduationYear(bac.annee)) wrong.add('bac.annee');
-    if (secondDiploma && !isValidGraduationYear(doctorat.annee)) wrong.add('doctorat.annee');
-    if (wrong.size > 0) {
-      setErrorFields(wrong);
-      setSubmitError(
-        wrong.has('personal.naissance')
-          ? 'Vérifiez votre date de naissance (JJ/MM/AAAA) et les années d’obtention (4 chiffres).'
-          : 'L’année d’obtention doit comporter 4 chiffres et ne pas être dans le futur (en rouge ci-dessus).',
-      );
-      return;
-    }
-
-    setErrorFields(new Set());
+    setErrors({});
     setSubmitError(null);
-    setSubmitting(true);
+    setProgress(0);
     try {
       const form = new FormData();
       for (const [k, v] of Object.entries(personal)) form.append(k, v.trim());
@@ -258,66 +248,36 @@ export function AuthDiplomeForm({ token }: { token: string }) {
         if (secondDiploma) form.append('documentsDoctoratTraduit', documentsDoctoratTraduit!);
       }
 
-      await submitAuthForm(token, form);
+      await submitAuthForm(token, form, setProgress);
       setView('submitted');
     } catch (err) {
-      setSubmitError(submitErrorMessage(err));
+      setSubmitError(sendErrorMessage(err));
     } finally {
-      setSubmitting(false);
+      setProgress(null);
     }
   }
 
-  if (view === 'loading') {
-    return (
-      <div className="prod" style={{ minHeight: '100vh' }}>
-        <BareHeader />
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'center',
-            padding: '80px 24px',
-            color: 'var(--prod-ink-muted)',
-            fontSize: 13.5,
-          }}
-        >
-          Vérification du lien…
-        </div>
-      </div>
-    );
-  }
+  if (view === 'loading') return <TokenMessage kind="wait" title="Ouverture du formulaire…" />;
 
-  if (view === 'submitted') {
+  if (view === 'submitted')
     return (
-      <div className="prod">
-        <BareHeader />
-        <div className="page-head pw">
-          <div className="k">Formulaire d&rsquo;authentification</div>
-          <h1>Formulaire bien reçu</h1>
-          <p>Votre dossier : {reference}</p>
-        </div>
-        <div className="section pw">
-          <div className="callout warn">
-            <span className="icn">⛔</span>
-            <span>
-              <strong>TRÈS IMPORTANT</strong> — vous recevrez par e-mail, sous quelques jours, une
-              attestation ou un récépissé de dépôt d&rsquo;authentification pour chaque diplôme.
-              Surveillez votre boîte mail.
-            </span>
-          </div>
-        </div>
-      </div>
+      <TokenMessage kind="ok" title="Formulaire bien reçu">
+        <p>Dossier {reference}</p>
+        <Notice tone="warn">{MAIL_NOTICE}</Notice>
+      </TokenMessage>
     );
-  }
 
   if (view !== 'ready' && 'reason' in view) {
     const copy = REASON_COPY[view.reason];
-    return <MessageScreen title={copy.title} body={copy.body} />;
+    return (
+      <TokenMessage kind="off" title={copy.title}>
+        <p>{copy.body}</p>
+      </TokenMessage>
+    );
   }
 
   return (
-    <div className="prod">
-      <BareHeader />
-
+    <TokenPage>
       <div className="page-head pw">
         <div className="k">Formulaire d&rsquo;authentification</div>
         <h1>Authentification de vos diplômes</h1>
@@ -329,27 +289,18 @@ export function AuthDiplomeForm({ token }: { token: string }) {
         </p>
       </div>
 
-      <div className="section pw">
-        <div
-          className="price-box"
-          style={{ justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}
-        >
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-            <span className="hint">N° DE DOSSIER</span>
-            <span className="mono" style={{ fontWeight: 700, fontSize: 16 }}>
-              {reference}
-            </span>
-          </div>
-          <span className="hint">🔒 pré-rempli, non modifiable</span>
-        </div>
-
-        <div className="callout warn" style={{ marginBottom: 20 }}>
-          <span className="icn">⚠️</span>
-          <span>
-            Les nom et prénom saisis ci-dessous doivent être <strong>strictement conformes</strong>{' '}
-            à ceux inscrits sur votre diplôme.
-          </span>
-        </div>
+      <div
+        className="section pw wz"
+        onChange={(e) => {
+          // A field being corrected is no longer shown in red.
+          const key = (e.target as HTMLElement).id.replace('auth-', '').replace('-', '.');
+          if (key in errors) setErrors(({ [key]: _done, ...rest }) => rest);
+        }}
+      >
+        <Notice tone="info">
+          Dossier <strong className="mono">{reference}</strong>. Écrivez votre nom et votre prénom{' '}
+          <strong>exactement comme sur votre diplôme</strong>.
+        </Notice>
 
         <div className="doc-card">
           <div className="section-lbl" style={{ marginTop: 0 }}>
@@ -357,62 +308,78 @@ export function AuthDiplomeForm({ token }: { token: string }) {
           </div>
           <div className="row2">
             <div className="field">
-              <label>Nom</label>
+              <label htmlFor="auth-personal-nom">Nom</label>
               <input
+                id="auth-personal-nom"
                 className={hasErr('personal.nom') ? 'err' : undefined}
                 placeholder="SOSSOU"
                 {...personalField('nom')}
               />
+              {message('personal.nom')}
             </div>
             <div className="field">
-              <label>Prénom(s)</label>
+              <label htmlFor="auth-personal-prenom">Prénom(s)</label>
               <input
+                id="auth-personal-prenom"
                 className={hasErr('personal.prenom') ? 'err' : undefined}
                 placeholder="Théodore"
                 {...personalField('prenom')}
               />
+              {message('personal.prenom')}
             </div>
           </div>
           <div className="row2">
             <div className="field">
-              <label>Date de naissance</label>
+              <label htmlFor="auth-personal-naissance">Date de naissance</label>
               <DatePicker
+                id="auth-personal-naissance"
                 error={hasErr('personal.naissance')}
                 value={personal.naissance}
-                onChange={(v) => setPersonal((p) => ({ ...p, naissance: v }))}
+                onChange={(v) => {
+                  setPersonal((p) => ({ ...p, naissance: v }));
+                  setErrors(({ 'personal.naissance': _done, ...rest }) => rest);
+                }}
               />
+              {message('personal.naissance')}
             </div>
             <div className="field">
-              <label>Lieu de naissance</label>
+              <label htmlFor="auth-personal-lieuNaissance">Lieu de naissance</label>
               <input
+                id="auth-personal-lieuNaissance"
                 className={hasErr('personal.lieuNaissance') ? 'err' : undefined}
                 placeholder="Cotonou"
                 {...personalField('lieuNaissance')}
               />
+              {message('personal.lieuNaissance')}
             </div>
           </div>
           <div className="row2">
             <div className="field">
-              <label>Nationalité</label>
+              <label htmlFor="auth-personal-nationalite">Nationalité</label>
               <CountrySelect
+                id="auth-personal-nationalite"
                 error={hasErr('personal.nationalite')}
                 value={personal.nationalite}
                 onChange={(v) => setPersonal((p) => ({ ...p, nationalite: v }))}
               />
+              {message('personal.nationalite')}
             </div>
             <div className="field">
-              <label>Adresse actuelle</label>
+              <label htmlFor="auth-personal-adresse">Adresse actuelle</label>
               <input
+                id="auth-personal-adresse"
                 className={hasErr('personal.adresse') ? 'err' : undefined}
                 placeholder="Cotonou, Bénin"
                 {...personalField('adresse')}
               />
+              {message('personal.adresse')}
             </div>
           </div>
           <div className="row2">
             <div className="field">
-              <label>Type de pièce d&rsquo;identité</label>
+              <label htmlFor="auth-personal-piece">Type de pièce d&rsquo;identité</label>
               <select
+                id="auth-personal-piece"
                 className={hasErr('personal.piece') ? 'err' : undefined}
                 {...personalField('piece')}
               >
@@ -420,33 +387,40 @@ export function AuthDiplomeForm({ token }: { token: string }) {
                 <option value="Carte d'identité (CIP)">Carte d&rsquo;identité (CIP)</option>
                 <option value="Passeport">Passeport</option>
               </select>
+              {message('personal.piece')}
             </div>
             <div className="field">
-              <label>Référence de la pièce</label>
+              <label htmlFor="auth-personal-pieceRef">Référence de la pièce</label>
               <input
+                id="auth-personal-pieceRef"
                 className={hasErr('personal.pieceRef') ? 'err' : undefined}
                 placeholder="N° du document"
                 {...personalField('pieceRef')}
               />
+              {message('personal.pieceRef')}
             </div>
           </div>
           <div className="row2">
             <div className="field">
-              <label>E-mail</label>
+              <label htmlFor="auth-personal-email">E-mail</label>
               <input
+                id="auth-personal-email"
                 type="email"
                 className={hasErr('personal.email') ? 'err' : undefined}
                 placeholder="vous@exemple.bj"
                 {...personalField('email')}
               />
+              {message('personal.email')}
             </div>
             <div className="field">
-              <label>Téléphone</label>
+              <label htmlFor="auth-personal-tel">Téléphone</label>
               <CountryPhoneInput
+                id="auth-personal-tel"
                 error={hasErr('personal.tel')}
                 value={personal.tel}
                 onChange={(v) => setPersonal((p) => ({ ...p, tel: v }))}
               />
+              {message('personal.tel')}
             </div>
           </div>
 
@@ -457,50 +431,62 @@ export function AuthDiplomeForm({ token }: { token: string }) {
           </p>
           <div className="row2">
             <div className="field">
-              <label>Institution étatique délivrant ce diplôme</label>
+              <label htmlFor="auth-bac-institution">
+                Institution étatique délivrant ce diplôme
+              </label>
               <input
+                id="auth-bac-institution"
                 className={hasErr('bac.institution') ? 'err' : undefined}
                 placeholder="Office du Baccalauréat du Bénin"
                 {...institutionField('bac', 'institution')}
               />
+              {message('bac.institution')}
             </div>
             <div className="field">
-              <label>E-mail de l&rsquo;institution</label>
+              <label htmlFor="auth-bac-email">E-mail de l&rsquo;institution</label>
               <input
+                id="auth-bac-email"
                 type="email"
                 className={hasErr('bac.email') ? 'err' : undefined}
                 placeholder="contact@institution.bj"
                 {...institutionField('bac', 'email')}
               />
+              {message('bac.email')}
             </div>
           </div>
           <div className="row2">
             <div className="field">
-              <label>Année d&rsquo;obtention</label>
+              <label htmlFor="auth-bac-annee">Année d&rsquo;obtention</label>
               <input
+                id="auth-bac-annee"
                 className={hasErr('bac.annee') ? 'err' : undefined}
                 placeholder="2016"
                 inputMode="numeric"
                 maxLength={4}
                 {...institutionField('bac', 'annee')}
               />
+              {message('bac.annee')}
             </div>
             <div className="field">
-              <label>Pays d&rsquo;obtention</label>
+              <label htmlFor="auth-bac-pays">Pays d&rsquo;obtention</label>
               <CountrySelect
+                id="auth-bac-pays"
                 error={hasErr('bac.pays')}
                 value={bac.pays}
                 onChange={(v) => setBac((p) => ({ ...p, pays: v }))}
               />
+              {message('bac.pays')}
             </div>
           </div>
           <div className="field">
-            <label>Adresse de l&rsquo;institution</label>
+            <label htmlFor="auth-bac-adresse">Adresse de l&rsquo;institution</label>
             <input
+              id="auth-bac-adresse"
               className={hasErr('bac.adresse') ? 'err' : undefined}
               placeholder="Adresse précise"
               {...institutionField('bac', 'adresse')}
             />
+            {message('bac.adresse')}
           </div>
 
           {secondDiploma && (
@@ -508,89 +494,78 @@ export function AuthDiplomeForm({ token }: { token: string }) {
               <div className="section-lbl">{secondDiplomaTitle(secondDiploma)}</div>
               <div className="row2">
                 <div className="field">
-                  <label>Institution étatique délivrant ce diplôme</label>
+                  <label htmlFor="auth-doctorat-institution">
+                    Institution étatique délivrant ce diplôme
+                  </label>
                   <input
+                    id="auth-doctorat-institution"
                     className={hasErr('doctorat.institution') ? 'err' : undefined}
                     placeholder="Nom de l'institution"
                     {...institutionField('doctorat', 'institution')}
                   />
+                  {message('doctorat.institution')}
                 </div>
                 <div className="field">
-                  <label>E-mail de l&rsquo;institution</label>
+                  <label htmlFor="auth-doctorat-email">E-mail de l&rsquo;institution</label>
                   <input
+                    id="auth-doctorat-email"
                     type="email"
                     className={hasErr('doctorat.email') ? 'err' : undefined}
                     placeholder="contact@institution.bj"
                     {...institutionField('doctorat', 'email')}
                   />
+                  {message('doctorat.email')}
                 </div>
               </div>
               <div className="row2">
                 <div className="field">
-                  <label>Année d&rsquo;obtention</label>
+                  <label htmlFor="auth-doctorat-annee">Année d&rsquo;obtention</label>
                   <input
+                    id="auth-doctorat-annee"
                     className={hasErr('doctorat.annee') ? 'err' : undefined}
                     placeholder="2023"
                     inputMode="numeric"
                     maxLength={4}
                     {...institutionField('doctorat', 'annee')}
                   />
+                  {message('doctorat.annee')}
                 </div>
                 <div className="field">
-                  <label>Pays d&rsquo;obtention</label>
+                  <label htmlFor="auth-doctorat-pays">Pays d&rsquo;obtention</label>
                   <CountrySelect
+                    id="auth-doctorat-pays"
                     error={hasErr('doctorat.pays')}
                     value={doctorat.pays}
                     onChange={(v) => setDoctorat((p) => ({ ...p, pays: v }))}
                   />
+                  {message('doctorat.pays')}
                 </div>
               </div>
               <div className="field">
-                <label>Adresse de l&rsquo;institution</label>
+                <label htmlFor="auth-doctorat-adresse">Adresse de l&rsquo;institution</label>
                 <input
+                  id="auth-doctorat-adresse"
                   className={hasErr('doctorat.adresse') ? 'err' : undefined}
                   placeholder="Adresse précise"
                   {...institutionField('doctorat', 'adresse')}
                 />
+                {message('doctorat.adresse')}
               </div>
             </>
           )}
           <div className="section-lbl">Documents à authentifier</div>
-          <UploadHint maxMb={5} />
-          <div className="row2">
-            <div className="field">
-              <label>Diplôme du Baccalauréat (PDF)</label>
-              <label
-                className={`dropzone${hasErr('documentsBac') ? ' err' : ''}`}
-                style={{ display: 'block', cursor: 'pointer' }}
-              >
-                {documentsBac ? documentsBac.name : 'Cliquez pour choisir le fichier'}
-                <input
-                  type="file"
-                  accept="application/pdf"
-                  hidden
-                  onChange={(e) => setDocumentsBac(e.target.files?.[0] ?? null)}
-                />
-              </label>
-            </div>
-            {secondDiploma && (
-              <div className="field">
-                <label>{secondDiplomaTitle(secondDiploma)} (PDF)</label>
-                <label
-                  className={`dropzone${hasErr('documentsDoctorat') ? ' err' : ''}`}
-                  style={{ display: 'block', cursor: 'pointer' }}
-                >
-                  {documentsDoctorat ? documentsDoctorat.name : 'Cliquez pour choisir le fichier'}
-                  <input
-                    type="file"
-                    accept="application/pdf"
-                    hidden
-                    onChange={(e) => setDocumentsDoctorat(e.target.files?.[0] ?? null)}
-                  />
-                </label>
-              </div>
+          <p className="hint">
+            Tous vos documents réunis : {MAX_UPLOAD_MB} Mo au maximum. Vous pouvez aussi les
+            photographier.
+          </p>
+          {document('documentsBac', 'Diplôme du Baccalauréat', documentsBac, setDocumentsBac)}
+          {secondDiploma &&
+            document(
+              'documentsDoctorat',
+              secondDiplomaTitle(secondDiploma),
+              documentsDoctorat,
+              setDocumentsDoctorat,
             )}
-          </div>
 
           <label
             className="check-row"
@@ -613,72 +588,42 @@ export function AuthDiplomeForm({ token }: { token: string }) {
           </label>
 
           {diplomeNonFrancais && (
-            <div className="row2" style={{ marginTop: 14 }}>
-              <div className="field">
-                <label>Traduction du diplôme du Baccalauréat (PDF)</label>
-                <label
-                  className={`dropzone${hasErr('documentsBacTraduit') ? ' err' : ''}`}
-                  style={{ display: 'block', cursor: 'pointer' }}
-                >
-                  {documentsBacTraduit
-                    ? documentsBacTraduit.name
-                    : 'Cliquez pour choisir le fichier'}
-                  <input
-                    type="file"
-                    accept="application/pdf"
-                    hidden
-                    onChange={(e) => setDocumentsBacTraduit(e.target.files?.[0] ?? null)}
-                  />
-                </label>
-              </div>
-              {secondDiploma && (
-                <div className="field">
-                  <label>Traduction — {secondDiplomaTitle(secondDiploma)} (PDF)</label>
-                  <label
-                    className={`dropzone${hasErr('documentsDoctoratTraduit') ? ' err' : ''}`}
-                    style={{ display: 'block', cursor: 'pointer' }}
-                  >
-                    {documentsDoctoratTraduit
-                      ? documentsDoctoratTraduit.name
-                      : 'Cliquez pour choisir le fichier'}
-                    <input
-                      type="file"
-                      accept="application/pdf"
-                      hidden
-                      onChange={(e) => setDocumentsDoctoratTraduit(e.target.files?.[0] ?? null)}
-                    />
-                  </label>
-                </div>
+            <>
+              {document(
+                'documentsBacTraduit',
+                'Traduction du diplôme du Baccalauréat',
+                documentsBacTraduit,
+                setDocumentsBacTraduit,
               )}
-            </div>
+              {secondDiploma &&
+                document(
+                  'documentsDoctoratTraduit',
+                  `Traduction, ${secondDiplomaTitle(secondDiploma)}`,
+                  documentsDoctoratTraduit,
+                  setDocumentsDoctoratTraduit,
+                )}
+            </>
           )}
         </div>
 
-        <div className="callout warn" style={{ marginTop: 20 }}>
-          <span className="icn">⛔</span>
-          <span>
-            <strong>TRÈS IMPORTANT</strong> — vous recevrez par e-mail, sous quelques jours, une
-            attestation ou un récépissé de dépôt d&rsquo;authentification pour chaque diplôme.
-            Surveillez votre boîte mail.
-          </span>
-        </div>
-
-        {submitError && (
-          <p className="err-msg" style={{ marginTop: 12 }}>
-            {submitError}
-          </p>
+        <Notice tone="warn">{MAIL_NOTICE}</Notice>
+        {submitError && <Notice tone="error">{submitError}</Notice>}
+        {progress !== null ? (
+          <div className="panel" role="status">
+            <strong>Envoi en cours, {progress} %</strong>
+            <ProgressBar value={progress} label="Envoi du formulaire" />
+            <p className="hint">Gardez cette page ouverte jusqu&rsquo;à la fin.</p>
+          </div>
+        ) : (
+          <button
+            type="button"
+            className="btn btn-primary btn-block"
+            onClick={() => void handleSubmit()}
+          >
+            <Send size={17} /> Envoyer mes informations
+          </button>
         )}
-
-        <button
-          type="button"
-          className={`btn btn-primary btn-block${submitting ? ' is-disabled' : ''}`}
-          disabled={submitting}
-          style={{ marginTop: 16 }}
-          onClick={handleSubmit}
-        >
-          {submitting ? 'Envoi en cours…' : 'Envoyer mes informations'}
-        </button>
       </div>
-    </div>
+    </TokenPage>
   );
 }

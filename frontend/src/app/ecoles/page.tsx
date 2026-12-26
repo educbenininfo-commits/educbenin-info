@@ -7,7 +7,7 @@ export const dynamic = 'force-dynamic';
 
 import { cachedListEcolesForGrid } from '@/lib/server/public-cache';
 import { HeroPanel } from '@/components/public/HeroPanel';
-import { BellRing, GraduationCap, School } from 'lucide-react';
+import { BellRing, GraduationCap, Info, School } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { PublicNav } from '@/components/public/PublicNav';
@@ -72,7 +72,9 @@ export default async function EcolesPage() {
         </div>
 
         <div className="callout info" style={{ marginTop: 24 }}>
-          <span className="icn">ⓘ</span>
+          <span className="icn">
+            <Info size={17} className="i" aria-hidden="true" />
+          </span>
           <span>
             Vous désirez vous inscrire dans une autre filière de l&rsquo;UAC ? Veuillez{' '}
             <Link href="/#suggestion">la suggérer</Link>. Merci.

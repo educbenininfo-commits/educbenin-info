@@ -1,18 +1,16 @@
-// Shown above every candidate-facing PDF upload — states the max size up
-// front (previously only discovered after a failed submit) and links to a
-// third-party compression tool so a too-large file can actually be fixed
-// on the spot instead of the candidate being stuck.
-export function UploadHint({ maxMb }: { maxMb: number }) {
+import { MAX_UPLOAD_MB } from '@/lib/upload-limits';
+
+/** Size limit stated up front, with a way to make a heavy file lighter. */
+export function UploadHint({ several = false }: { several?: boolean }) {
   return (
-    <p className="hint" style={{ marginBottom: 8 }}>
-      Format PDF uniquement, {maxMb}&nbsp;Mo maximum.{' '}
+    <p className="hint">
+      PDF uniquement, {MAX_UPLOAD_MB}&nbsp;Mo au maximum{several ? ' pour tous les fichiers' : ''}.{' '}
       <a
         href="https://www.ilovepdf.com/fr/compresser_pdf"
         target="_blank"
         rel="noopener noreferrer"
-        style={{ color: 'var(--prod-primary)', textDecoration: 'underline', fontWeight: 500 }}
       >
-        Compresser un PDF trop volumineux →
+        Compresser un PDF trop lourd
       </a>
     </p>
   );

@@ -10,6 +10,7 @@
 // No calendar library: the need is narrow (a single birth-date field, no
 // range selection, no timezone handling) and a hand-rolled popover keeps
 // full control over styling per the project's locked design system.
+import { CalendarDays } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
 const MONTHS_FR = [
@@ -107,7 +108,7 @@ export function DatePicker({
           aria-label="Ouvrir le calendrier"
           onClick={() => setOpen((v) => !v)}
         >
-          📅
+          <CalendarDays size={17} className="i" aria-hidden="true" />
         </button>
       </div>
 

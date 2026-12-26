@@ -5,20 +5,23 @@
 // stage-1 dossier (rejected, or a comment asked for a fix). Pre-filled
 // from the dossier's existing data; submitting updates the SAME dossier
 // (never creates a new one) and clears its "Dossier MAJ" flag.
-import { useEffect, useRef, useState } from 'react';
-import Link from 'next/link';
+import { useEffect, useState } from 'react';
+import { isValidPhoneNumber } from 'libphonenumber-js';
+import { Check, Send } from 'lucide-react';
 import {
   fetchCorrectionState,
   submitCorrection,
-  DossierApiError,
   type CorrectionPrefill,
   type CorrectionTokenState,
 } from '@/lib/dossiers-public-api';
-import { EducBeninLogo } from '@/components/theme/EducBeninLogo';
+import { TokenMessage, TokenPage } from '@/components/public/TokenPage';
+import { Notice } from '@/components/ui/Notice';
+import { ProgressBar } from '@/components/ui/ProgressBar';
+import { PdfField } from '@/components/forms/PdfField';
+import { sendErrorMessage } from '@/lib/demande-messages';
 import { SPECIALTIES } from '@/lib/specialties';
 import { CountrySelect } from '@/components/forms/CountrySelect';
 import { CountryPhoneInput } from '@/components/forms/CountryPhoneInput';
-import { UploadHint } from '@/components/forms/UploadHint';
 import { detectDefaultCountry } from '@/lib/countries';
 
 type ViewState = 'loading' | 'ready' | 'submitted' | CorrectionTokenState;
@@ -45,35 +48,11 @@ const REASON_COPY: Record<
   },
 };
 
-function BareHeader() {
-  return (
-    <div className="nav-bleed">
-      <div className="p-nav pw" style={{ justifyContent: 'center' }}>
-        <Link href="/" className="p-logo">
-          <EducBeninLogo height={32} />
-        </Link>
-      </div>
-    </div>
-  );
-}
-
-function MessageScreen({ title, body }: { title: string; body: string }) {
-  return (
-    <div className="prod">
-      <BareHeader />
-      <div className="page-head pw">
-        <div className="k">Correction de dossier</div>
-        <h1>{title}</h1>
-        <p>{body}</p>
-      </div>
-    </div>
-  );
-}
-
 export function CorrectionForm({ token }: { token: string }) {
   const [view, setView] = useState<ViewState>('loading');
   const [reference, setReference] = useState('');
-  const [submitting, setSubmitting] = useState(false);
+  const [progress, setProgress] = useState<number | null>(null);
+  const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitError, setSubmitError] = useState<string | null>(null);
 
   const [nom, setNom] = useState('');
@@ -91,7 +70,7 @@ export function CorrectionForm({ token }: { token: string }) {
     comments: [],
   });
   const [file, setFile] = useState<File | null>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [photos, setPhotos] = useState<Blob[]>([]);
 
   useEffect(() => {
     let cancelled = false;
@@ -126,19 +105,23 @@ export function CorrectionForm({ token }: { token: string }) {
 
   async function handleSubmit() {
     const isDes = programme?.isDes ?? true;
-    const choiceMissing = isDes
-      ? selectedCodes.length === 0
-      : (programme?.filieres.length ?? 0) > 0 && !filiereId;
-    if (!nom.trim() || !prenom.trim() || !whatsapp.trim() || choiceMissing) {
-      setSubmitError(
-        isDes
-          ? 'Merci de renseigner tous les champs et de choisir au moins une spécialité.'
-          : 'Merci de renseigner tous les champs et de choisir votre filière.',
+    const missing: Record<string, string> = {};
+    if (!nom.trim()) missing.nom = 'Écrivez votre nom.';
+    if (!prenom.trim()) missing.prenom = 'Écrivez votre prénom.';
+    if (!nationalite) missing.nationalite = 'Choisissez votre nationalité.';
+    if (!isValidPhoneNumber(whatsapp.trim()))
+      missing.whatsapp = 'Ce numéro est incomplet. Vérifiez le pays et les chiffres.';
+    if (isDes ? selectedCodes.length === 0 : (programme?.filieres.length ?? 0) > 0 && !filiereId)
+      missing.choix = isDes ? 'Choisissez au moins une spécialité.' : 'Choisissez votre filière.';
+    setErrors(missing);
+    if (Object.keys(missing).length > 0) {
+      requestAnimationFrame(() =>
+        document.querySelector('.wz .err-msg')?.scrollIntoView({ block: 'center' }),
       );
       return;
     }
     setSubmitError(null);
-    setSubmitting(true);
+    setProgress(0);
     try {
       const form = new FormData();
       form.append('nom', nom.trim());
@@ -149,163 +132,186 @@ export function CorrectionForm({ token }: { token: string }) {
       else if (filiereId) form.append('filiereId', filiereId);
       if (file) form.append('pdf', file);
 
-      await submitCorrection(token, form);
+      await submitCorrection(token, form, setProgress);
       setView('submitted');
     } catch (err) {
-      setSubmitError(
-        err instanceof DossierApiError && err.code === 'TOKEN_ALREADY_SUBMITTED'
-          ? 'Votre correction a déjà été envoyée avec ce lien.'
-          : err instanceof DossierApiError
-            ? 'Votre correction n’a pas pu être envoyée. Merci de vérifier vos informations et de réessayer.'
-            : 'Impossible de contacter le serveur. Vérifiez votre connexion et réessayez.',
-      );
+      setSubmitError(sendErrorMessage(err));
     } finally {
-      setSubmitting(false);
+      setProgress(null);
     }
   }
 
-  if (view === 'loading') {
-    return (
-      <div className="prod" style={{ minHeight: '100vh' }}>
-        <BareHeader />
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'center',
-            padding: '80px 24px',
-            color: 'var(--prod-ink-muted)',
-            fontSize: 13.5,
-          }}
-        >
-          Vérification du lien…
-        </div>
-      </div>
-    );
-  }
+  if (view === 'loading') return <TokenMessage kind="wait" title="Ouverture de votre dossier…" />;
 
-  if (view === 'submitted') {
+  if (view === 'submitted')
     return (
-      <div className="prod">
-        <BareHeader />
-        <div className="page-head pw">
-          <div className="k">Correction de dossier</div>
-          <h1>Correction bien reçue</h1>
-          <p>Votre dossier {reference} a été mis à jour. Notre équipe reprend son traitement.</p>
-        </div>
-      </div>
+      <TokenMessage kind="ok" title="Correction bien reçue">
+        <p>
+          Votre dossier {reference} est à jour. Notre équipe reprend son traitement et vous écrira
+          sur WhatsApp.
+        </p>
+      </TokenMessage>
     );
-  }
 
   if (view !== 'ready' && 'reason' in view) {
     const copy = REASON_COPY[view.reason];
-    return <MessageScreen title={copy.title} body={copy.body} />;
+    return (
+      <TokenMessage kind="off" title={copy.title}>
+        <p>{copy.body}</p>
+      </TokenMessage>
+    );
   }
 
+  const isDes = programme?.isDes ?? true;
+  const choices = isDes
+    ? SPECIALTIES.map((s) => ({ id: s.code, label: s.name, on: selectedCodes.includes(s.code) }))
+    : (programme?.filieres ?? []).map((f) => ({
+        id: f.id,
+        label: f.nom,
+        on: filiereId === f.id,
+      }));
+  const err = (key: string) =>
+    errors[key] && (
+      <span className="err-msg" id={`cor-${key}-err`}>
+        {errors[key]}
+      </span>
+    );
+  const invalid = (key: string) =>
+    errors[key]
+      ? { className: 'err', 'aria-invalid': true, 'aria-describedby': `cor-${key}-err` }
+      : {};
+
   return (
-    <div className="prod">
-      <BareHeader />
+    <TokenPage>
       <div className="page-head pw">
-        <div className="k">Correction de dossier</div>
-        <h1>Corrigez votre demande</h1>
-        <p>Dossier {reference} — vérifiez et corrigez vos informations, puis renvoyez-les.</p>
+        <div className="k">Dossier {reference}</div>
+        <h1>Corrigez votre dossier</h1>
+        <p>Vos réponses sont déjà là. Changez seulement ce qui est demandé.</p>
       </div>
 
-      <div className="section pw">
+      <div
+        className="section pw wz"
+        onChange={(e) => {
+          // A field being corrected is no longer shown in red.
+          const key = (e.target as HTMLElement).id.replace('cor-', '');
+          if (key in errors) setErrors(({ [key]: _done, ...rest }) => rest);
+        }}
+      >
         {(toCorrect.motif || toCorrect.comments.length > 0) && (
-          <div className="callout warn" style={{ marginBottom: 20 }}>
-            <span className="icn">⚠️</span>
-            <div>
-              <strong>Ce que notre équipe vous demande de corriger</strong>
-              {toCorrect.motif && <p style={{ marginTop: 6 }}>{toCorrect.motif}</p>}
-              {toCorrect.comments.map((c) => (
-                <p key={c.id} style={{ marginTop: 6 }}>
-                  {c.text}
-                </p>
+          <Notice tone="warn">
+            <strong>Ce que nous vous demandons de corriger</strong>
+            {toCorrect.motif && <p>{toCorrect.motif}</p>}
+            {toCorrect.comments.map((c) => (
+              <p key={c.id}>{c.text}</p>
+            ))}
+          </Notice>
+        )}
+
+        <section className="panel">
+          <h2>Votre PDF</h2>
+          <p className="hint">
+            Ajoutez un nouveau PDF seulement si vos pièces changent. Il remplacera l&rsquo;ancien,
+            et doit donc contenir toutes vos pièces.
+          </p>
+          <PdfField
+            file={file}
+            onFile={setFile}
+            photos={photos}
+            onPhotos={setPhotos}
+            emptyLabel="Votre PDF actuel est conservé"
+          />
+        </section>
+
+        <section className="panel">
+          <h2>Vos informations</h2>
+          <div className="row2">
+            <div className="field">
+              <label htmlFor="cor-nom">Nom</label>
+              <input
+                id="cor-nom"
+                autoComplete="family-name"
+                value={nom}
+                onChange={(e) => setNom(e.target.value)}
+                {...invalid('nom')}
+              />
+              {err('nom')}
+            </div>
+            <div className="field">
+              <label htmlFor="cor-prenom">Prénom</label>
+              <input
+                id="cor-prenom"
+                autoComplete="given-name"
+                value={prenom}
+                onChange={(e) => setPrenom(e.target.value)}
+                {...invalid('prenom')}
+              />
+              {err('prenom')}
+            </div>
+          </div>
+          <div className="field">
+            <label htmlFor="cor-nat">Nationalité</label>
+            <CountrySelect id="cor-nat" value={nationalite} onChange={setNationalite} />
+            {err('nationalite')}
+          </div>
+          <div className="field">
+            <label htmlFor="cor-wa">Numéro WhatsApp</label>
+            <CountryPhoneInput
+              id="cor-wa"
+              error={Boolean(errors.whatsapp)}
+              value={whatsapp}
+              onChange={setWhatsapp}
+            />
+            {err('whatsapp')}
+          </div>
+        </section>
+
+        {choices.length > 0 && (
+          <section className="panel">
+            <h2>{isDes ? 'Vos spécialités' : 'Votre filière'}</h2>
+            {err('choix')}
+            <div
+              className="chipwrap"
+              role={isDes ? 'group' : 'radiogroup'}
+              aria-label={isDes ? 'Vos spécialités' : 'Votre filière'}
+            >
+              {choices.map((c) => (
+                <button
+                  key={c.id}
+                  type="button"
+                  role={isDes ? undefined : 'radio'}
+                  aria-checked={isDes ? undefined : c.on}
+                  aria-pressed={isDes ? c.on : undefined}
+                  className={`chip${c.on ? ' sel' : ''}`}
+                  onClick={() => {
+                    if (isDes) toggleChip(c.id);
+                    else setFiliereId(c.id);
+                    setErrors(({ choix: _done, ...rest }) => rest);
+                  }}
+                >
+                  {c.on && <Check size={14} aria-hidden="true" />} {c.label}
+                </button>
               ))}
             </div>
-          </div>
-        )}
-        <div className="doc-card">
-          <div className="field">
-            <label>
-              {programme?.isDes === false
-                ? `Filière${programme.categorieLabel ? ` — ${programme.categorieLabel}` : ''}`
-                : 'Spécialité(s)'}
-            </label>
-          </div>
-          <div className="chipwrap">
-            {programme?.isDes === false
-              ? programme.filieres.map((f) => (
-                  <div
-                    key={f.id}
-                    className={`chip${filiereId === f.id ? ' sel' : ''}`}
-                    onClick={() => setFiliereId(f.id)}
-                  >
-                    {f.nom}
-                  </div>
-                ))
-              : SPECIALTIES.map((s) => (
-                  <div
-                    key={s.code}
-                    className={`chip${selectedCodes.includes(s.code) ? ' sel' : ''}`}
-                    onClick={() => toggleChip(s.code)}
-                  >
-                    {s.name}
-                  </div>
-                ))}
-          </div>
-
-          <div className="row2" style={{ marginTop: 16 }}>
-            <div className="field">
-              <label>Nom</label>
-              <input value={nom} onChange={(e) => setNom(e.target.value)} />
-            </div>
-            <div className="field">
-              <label>Prénom</label>
-              <input value={prenom} onChange={(e) => setPrenom(e.target.value)} />
-            </div>
-          </div>
-          <div className="field">
-            <label>Nationalité</label>
-            <CountrySelect value={nationalite} onChange={setNationalite} />
-          </div>
-          <div className="field">
-            <label>Numéro WhatsApp</label>
-            <CountryPhoneInput value={whatsapp} onChange={setWhatsapp} />
-          </div>
-
-          <div className="field">
-            <label>Remplacer le dossier PDF (optionnel)</label>
-            <UploadHint maxMb={5} />
-            <label className="dropzone" style={{ display: 'block', cursor: 'pointer' }}>
-              {file ? file.name : 'Laissez vide pour garder le fichier déjà transmis'}
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="application/pdf"
-                hidden
-                onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-              />
-            </label>
-          </div>
-        </div>
-
-        {submitError && (
-          <p className="err-msg" style={{ marginTop: 12 }}>
-            {submitError}
-          </p>
+          </section>
         )}
 
-        <button
-          type="button"
-          className={`btn btn-primary btn-block${submitting ? ' is-disabled' : ''}`}
-          disabled={submitting}
-          style={{ marginTop: 16 }}
-          onClick={handleSubmit}
-        >
-          {submitting ? 'Envoi en cours…' : 'Renvoyer ma demande corrigée'}
-        </button>
+        {submitError && <Notice tone="error">{submitError}</Notice>}
+        {progress !== null ? (
+          <div className="panel" role="status">
+            <strong>Envoi en cours, {progress} %</strong>
+            <ProgressBar value={progress} label="Envoi de la correction" />
+            <p className="hint">Gardez cette page ouverte jusqu&rsquo;à la fin.</p>
+          </div>
+        ) : (
+          <button
+            type="button"
+            className="btn btn-primary btn-block"
+            onClick={() => void handleSubmit()}
+          >
+            <Send size={17} /> Envoyer ma correction
+          </button>
+        )}
       </div>
-    </div>
+    </TokenPage>
   );
 }

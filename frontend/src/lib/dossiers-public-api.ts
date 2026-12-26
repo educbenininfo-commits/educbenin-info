@@ -15,41 +15,55 @@ export class DossierApiError extends Error {
   }
 }
 
-// 30s — matches the authenticated api() wrapper's timeout. The public
-// dossier/auth-form routes have no CSRF/auth to layer on, but they were
-// missing this entirely: a stalled request just left "Envoi en cours…"
-// spinning forever with no error ever surfacing.
-const REQUEST_TIMEOUT_MS = 30_000;
+// A send is given up only after a minute without any movement: on a slow
+// network 4 MB can take several minutes, and must be allowed to.
+const STALL_MS = 60_000;
 
-async function postForm<T>(path: string, form: FormData): Promise<T> {
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
-  let res: Response;
-  try {
-    res = await fetch(`${API_URL}${path}`, {
-      method: 'POST',
-      body: form,
-      signal: controller.signal,
-    });
-  } catch (err) {
-    if (err instanceof DOMException && err.name === 'AbortError') {
-      throw new DossierApiError(0, 'TIMEOUT', 'La requête a expiré.');
-    }
-    throw err;
-  } finally {
-    clearTimeout(timeout);
-  }
-  if (!res.ok) {
-    const body = (await res.json().catch(() => ({}))) as Record<string, unknown>;
-    const code = typeof body.error === 'string' ? body.error : '';
-    const message = typeof body.message === 'string' ? body.message : `Erreur ${res.status}`;
-    throw new DossierApiError(res.status, code, message);
-  }
-  return res.json() as Promise<T>;
+/** XMLHttpRequest rather than fetch: the only way to show real upload progress. */
+function postForm<T>(path: string, form: FormData, onProgress?: (pct: number) => void): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    let stall: ReturnType<typeof setTimeout>;
+    const alive = () => {
+      clearTimeout(stall);
+      stall = setTimeout(() => xhr.abort(), STALL_MS);
+    };
+    xhr.open('POST', `${API_URL}${path}`);
+    xhr.upload.onprogress = (e) => {
+      alive();
+      if (e.lengthComputable) onProgress?.(Math.round((e.loaded / e.total) * 100));
+    };
+    xhr.onabort = () => {
+      clearTimeout(stall);
+      reject(new DossierApiError(0, 'TIMEOUT', 'La requête a expiré.'));
+    };
+    xhr.onerror = () => {
+      clearTimeout(stall);
+      reject(new TypeError('Network error'));
+    };
+    xhr.onload = () => {
+      clearTimeout(stall);
+      let body: Record<string, unknown> | null = null;
+      try {
+        body = JSON.parse(xhr.responseText) as Record<string, unknown>;
+      } catch {
+        /* the host answers some refusals with a plain page */
+      }
+      if (xhr.status >= 200 && xhr.status < 300 && body) return resolve(body as T);
+      const code = typeof body?.error === 'string' ? body.error : '';
+      const message = typeof body?.message === 'string' ? body.message : `Erreur ${xhr.status}`;
+      reject(new DossierApiError(xhr.status, code, message));
+    };
+    alive();
+    xhr.send(form);
+  });
 }
 
-export async function createDossier(form: FormData): Promise<{ reference: string }> {
-  return postForm('/api/dossiers', form);
+export async function createDossier(
+  form: FormData,
+  onProgress?: (pct: number) => void,
+): Promise<{ reference: string }> {
+  return postForm('/api/dossiers', form, onProgress);
 }
 
 export interface PublicComment {
@@ -66,6 +80,11 @@ export interface LookupResult {
   recepisseUrl: string | null;
   ecoleNom: string | null;
   authStatus: AuthStatus;
+  receivedAt: string;
+  stageChangedAt: string;
+  /** Set while the team waits for a correction from the candidate. */
+  correctionRequestedAt: string | null;
+  programme: string | null;
   comments: PublicComment[];
 }
 
@@ -80,8 +99,11 @@ export async function lookupDossier(
   return { ok: true, data };
 }
 
-export async function uploadFiche(form: FormData): Promise<{ ok: true }> {
-  return postForm('/api/dossiers/lookup/fiche', form);
+export async function uploadFiche(
+  form: FormData,
+  onProgress?: (pct: number) => void,
+): Promise<{ ok: true }> {
+  return postForm('/api/dossiers/lookup/fiche', form, onProgress);
 }
 
 export type AuthTokenState =
@@ -93,8 +115,12 @@ export async function fetchAuthFormState(token: string): Promise<AuthTokenState>
   return res.json() as Promise<AuthTokenState>;
 }
 
-export async function submitAuthForm(token: string, form: FormData): Promise<{ ok: true }> {
-  return postForm(`/api/dossiers/auth-form/${encodeURIComponent(token)}`, form);
+export async function submitAuthForm(
+  token: string,
+  form: FormData,
+  onProgress?: (pct: number) => void,
+): Promise<{ ok: true }> {
+  return postForm(`/api/dossiers/auth-form/${encodeURIComponent(token)}`, form, onProgress);
 }
 
 export interface CorrectionPrefill {
@@ -120,6 +146,10 @@ export async function fetchCorrectionState(token: string): Promise<CorrectionTok
   return res.json() as Promise<CorrectionTokenState>;
 }
 
-export async function submitCorrection(token: string, form: FormData): Promise<{ ok: true }> {
-  return postForm(`/api/dossiers/correction/${encodeURIComponent(token)}`, form);
+export async function submitCorrection(
+  token: string,
+  form: FormData,
+  onProgress?: (pct: number) => void,
+): Promise<{ ok: true }> {
+  return postForm(`/api/dossiers/correction/${encodeURIComponent(token)}`, form, onProgress);
 }

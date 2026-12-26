@@ -29,10 +29,8 @@ export default async function DemandeMasterPage() {
       tarifDepart={categorie.tarifDepart}
       tarifNote="Tarif indicatif (accompagnement Educ Bénin), communiqué avant confirmation — distinct des frais officiels CUCA/CUO ci-contre."
       categorieId={categorie.id}
-      filiereOptions={categorie.filieres.map((f) => ({ id: f.id, label: f.nom }))}
-      filiereStepLabel="Choisissez votre filière de Master"
+      choices={categorie.filieres.map((f) => ({ id: f.id, label: f.nom }))}
       independenceSuffix="la FSS"
-      stepsSummary="3 étapes, environ 5 minutes."
     />
   );
 }

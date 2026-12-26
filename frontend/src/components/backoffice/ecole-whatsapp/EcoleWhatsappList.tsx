@@ -1,5 +1,6 @@
 'use client';
 
+import { Check, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import {
   fetchAdminEcoles,
@@ -200,8 +201,7 @@ export function EcoleWhatsappList() {
         role={notice.ok ? 'status' : 'alert'}
         style={{ marginTop: 10 }}
       >
-        {notice.ok && '✓ '}
-        {notice.text}
+        {notice.ok && <Check size={16} className="i" aria-hidden="true" />} {notice.text}
       </p>
     );
 
@@ -461,7 +461,7 @@ export function EcoleWhatsappList() {
             <div className="modal-head">
               <h3>Modifier la filière</h3>
               <button type="button" className="x" onClick={() => setEditingId(null)}>
-                ×
+                <X size={18} className="i" aria-hidden="true" />
               </button>
             </div>
             <div className="modal-body">

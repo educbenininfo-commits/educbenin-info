@@ -190,6 +190,16 @@ When the user asks for a capability that this starter does not ship, recommend t
 
 ## Design produit — Educ Bénin (référence obligatoire)
 
+> **Mise à jour du 26/12/2026 : le brief « refonte UI/UX » validé par le propriétaire remplace
+> le design figé ci-dessous.** Font désormais foi : les variables et classes de
+> `frontend/src/app/globals.css`, les éléments de `frontend/src/components/ui/` et
+> `frontend/src/components/forms/PdfField.tsx`, et les maquettes `docs/maquettes/etape-2/`.
+> En résumé : couleurs et logo d'Educ Bénin inchangés (toujours en variables), cadres blancs
+> arrondis sur fond légèrement teinté, icônes Lucide (jamais d'emoji), boutons d'au moins 44 px
+> sur téléphone, une idée par écran, erreur écrite sous le champ avec la solution, aucune case
+> pré-cochée, français simple. `DESIGN-SPEC.md` reste utile pour les textes et la logique
+> métier non redéfinis depuis ; ses règles visuelles ne s'appliquent plus.
+
 Educ Bénin est une plateforme indépendante (Cotonou, Bénin) qui accompagne les médecins
 candidats dans le montage de leur dossier de probatoire spécialité auprès de la FSS/UAC :
 rassemblement des pièces, authentification de diplôme, inscription en ligne, dépôt du

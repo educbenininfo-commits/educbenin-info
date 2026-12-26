@@ -8,7 +8,7 @@ export const dynamic = 'force-dynamic';
 
 import { cachedListEcolesForGrid } from '@/lib/server/public-cache';
 import { HeroPanel } from '@/components/public/HeroPanel';
-import { FileCheck2, PenLine, ShieldCheck } from 'lucide-react';
+import { ArrowRight, FileCheck2, Info, PenLine, ShieldCheck } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { PublicNav } from '@/components/public/PublicNav';
@@ -103,7 +103,9 @@ export default async function AccompagnementHubPage() {
                       </span>
                       <h3>{cat.libelle}</h3>
                       <p>{cat.description}</p>
-                      <span className="cta">Faire une demande →</span>
+                      <span className="cta">
+                        Faire une demande <ArrowRight size={16} className="i" aria-hidden="true" />
+                      </span>
                     </Link>
                   );
                 })}
@@ -113,7 +115,9 @@ export default async function AccompagnementHubPage() {
         ))}
 
         <div className="callout info" style={{ marginTop: 8 }}>
-          <span className="icn">ⓘ</span>
+          <span className="icn">
+            <Info size={17} className="i" aria-hidden="true" />
+          </span>
           <span>
             Vous ne trouvez pas votre établissement ou votre filière ?{' '}
             <Link href="/#suggestion">Suggérez-le nous depuis la page d&rsquo;accueil</Link>.

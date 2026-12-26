@@ -1,11 +1,21 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { Check } from 'lucide-react';
+import { LAST_REFERENCE_KEY } from '@/lib/constants';
 
 /** Shown after a demande is sent: the reference is the candidate's only key to the tracking page. */
 export function DemandeConfirmation({ reference }: { reference: string }) {
   const [copy, setCopy] = useState<'idle' | 'done' | 'failed'>('idle');
+
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(LAST_REFERENCE_KEY, reference);
+    } catch {
+      /* storage blocked: it stays on screen */
+    }
+  }, [reference]);
 
   async function copyReference() {
     try {
@@ -18,10 +28,13 @@ export function DemandeConfirmation({ reference }: { reference: string }) {
 
   return (
     <div className="confirm-panel">
-      <div className="ok-badge">✓</div>
+      <div className="ok-badge">
+        <Check size={26} aria-hidden="true" />
+      </div>
       <h3>Demande bien reçue</h3>
       <p style={{ color: 'var(--prod-ink-muted)', marginTop: 8, fontSize: 13.5 }}>
-        Conservez votre référence de dossier et surveillez votre WhatsApp.
+        Notez cette référence : avec votre numéro WhatsApp, elle ouvre le suivi de votre dossier.
+        Nous vérifions vos pièces et vous écrivons sur WhatsApp.
       </p>
       <div className="ref mono">{reference}</div>
       <div

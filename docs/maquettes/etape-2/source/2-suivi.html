@@ -1,0 +1,507 @@
+<!doctype html>
+<html lang="fr">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>Suivre mon dossier (exemple)</title
+  ><link rel="stylesheet" href="fonts.css" /><link rel="stylesheet" href="base.css" />
+  <script>
+    document.documentElement.dataset.theme = location.hash.slice(1) || 'light';
+  </script>
+  <body>
+    <main class="ph">
+      <div class="ph-top">
+        <div class="brand"><img src="mark.svg" alt="" /><span>Educ Bénin</span></div>
+        <span style="margin-left: auto"></span
+        ><button class="icb" aria-label="Actualiser">
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            class="lucide lucide-refresh-cw"
+            aria-hidden="true"
+          >
+            <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"></path>
+            <path d="M21 3v5h-5"></path>
+            <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"></path>
+            <path d="M8 16H3v5"></path>
+          </svg>
+        </button>
+      </div>
+      <div class="ex">
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          width="14"
+          height="14"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          class="lucide lucide-flask-conical"
+          aria-hidden="true"
+        >
+          <path
+            d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2"
+          ></path>
+          <path d="M6.453 15h11.094"></path>
+          <path d="M8.5 2h7"></path>
+        </svg>
+        Données d’exemple, aucun vrai dossier
+      </div>
+      <section class="banner">
+        <div class="cap">Dossier EB-202612-000</div>
+        <h1 style="margin: 8px 0 6px">Une pièce est à corriger</h1>
+        <p class="t2">
+          Médecine &amp; Pharmacie, FSS. Votre dossier reprendra dès que nous aurons le nouveau PDF.
+        </p>
+      </section>
+      <section class="frame" style="display: flex; flex-direction: column; gap: 12px">
+        <div class="row" style="align-items: flex-start">
+          <span class="ic warn"
+            ><svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              class="lucide lucide-file-pen-line lucide-file-signature"
+              aria-hidden="true"
+            >
+              <path
+                d="M14.364 13.634a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506l4.013-4.009a1 1 0 0 0-3.004-3.004z"
+              ></path>
+              <path d="M14.487 7.858A1 1 0 0 1 14 7V2"></path>
+              <path
+                d="M20 19.645V20a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l2.516 2.516"
+              ></path>
+              <path d="M8 18h1"></path></svg
+          ></span>
+          <div class="grow">
+            <h2>Acte de naissance</h2>
+            <div class="help">Demandé le 24 déc. 2026</div>
+          </div>
+        </div>
+        <p class="t2">
+          La photo est floue : le numéro de l’acte ne se lit pas. Refaites-la à la lumière du jour,
+          page entière.
+        </p>
+        <button class="btn main block">
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            class="lucide lucide-upload"
+            aria-hidden="true"
+          >
+            <path d="M12 3v12"></path>
+            <path d="m17 8-5-5-5 5"></path>
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+          </svg>
+          Envoyer mon PDF corrigé
+        </button>
+        <p class="help">Vos autres informations sont gardées : rien à ressaisir.</p>
+      </section>
+      <section class="frame">
+        <h2 style="margin-bottom: 16px">Où en est mon dossier</h2>
+        <div class="tl">
+          <span class="dot ok"
+            ><svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              class="lucide lucide-check"
+              aria-hidden="true"
+            >
+              <path d="M20 6 9 17l-5-5"></path></svg
+          ></span>
+          <div class="grow">
+            <div
+              class="row"
+              style="justify-content: space-between; align-items: flex-start; gap: 8px"
+            >
+              <span class="b">Dossier reçu</span
+              ><span class="tag ok"
+                ><svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="13"
+                  height="13"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  class="lucide lucide-check"
+                  aria-hidden="true"
+                >
+                  <path d="M20 6 9 17l-5-5"></path></svg
+                >Terminé</span
+              >
+            </div>
+            <div class="help">22 déc. 2026, 09:14</div>
+            <div class="t2" style="margin-top: 2px">Nous avons bien votre dossier.</div>
+          </div>
+        </div>
+        <div class="tl">
+          <span class="dot warn"
+            ><svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              class="lucide lucide-file-pen-line lucide-file-signature"
+              aria-hidden="true"
+            >
+              <path
+                d="M14.364 13.634a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506l4.013-4.009a1 1 0 0 0-3.004-3.004z"
+              ></path>
+              <path d="M14.487 7.858A1 1 0 0 1 14 7V2"></path>
+              <path
+                d="M20 19.645V20a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l2.516 2.516"
+              ></path>
+              <path d="M8 18h1"></path></svg
+          ></span>
+          <div class="grow">
+            <div
+              class="row"
+              style="justify-content: space-between; align-items: flex-start; gap: 8px"
+            >
+              <span class="b">Vérification des pièces</span
+              ><span class="tag warn"
+                ><svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="13"
+                  height="13"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  class="lucide lucide-file-pen-line lucide-file-signature"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M14.364 13.634a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506l4.013-4.009a1 1 0 0 0-3.004-3.004z"
+                  ></path>
+                  <path d="M14.487 7.858A1 1 0 0 1 14 7V2"></path>
+                  <path
+                    d="M20 19.645V20a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l2.516 2.516"
+                  ></path>
+                  <path d="M8 18h1"></path></svg
+                >À corriger</span
+              >
+            </div>
+            <div class="help">Depuis le 23 déc. 2026</div>
+            <div class="t2" style="margin-top: 2px">
+              En pause : nous attendons votre correction.
+            </div>
+          </div>
+        </div>
+        <div class="tl">
+          <span class="dot idle"
+            ><svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              class="lucide lucide-globe"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="10"></circle>
+              <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"></path>
+              <path d="M2 12h20"></path></svg
+          ></span>
+          <div class="grow">
+            <div
+              class="row"
+              style="justify-content: space-between; align-items: flex-start; gap: 8px"
+            >
+              <span class="b">Inscription en ligne</span
+              ><span class="tag idle"
+                ><svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="13"
+                  height="13"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  class="lucide lucide-clock"
+                  aria-hidden="true"
+                >
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <path d="M12 6v6l4 2"></path></svg
+                >À venir</span
+              >
+            </div>
+            <div class="t2" style="margin-top: 2px">
+              Vous vous inscrirez sur le portail officiel.
+            </div>
+          </div>
+        </div>
+        <div class="tl">
+          <span class="dot idle"
+            ><svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              class="lucide lucide-building-complex lucide-building-2"
+              aria-hidden="true"
+            >
+              <path d="M10 12h4"></path>
+              <path d="M10 8h4"></path>
+              <path d="M14 21v-3a2 2 0 0 0-4 0v3"></path>
+              <path
+                d="M6 10H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-2"
+              ></path>
+              <path d="M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16"></path></svg
+          ></span>
+          <div class="grow">
+            <div
+              class="row"
+              style="justify-content: space-between; align-items: flex-start; gap: 8px"
+            >
+              <span class="b">Dépôt du dossier</span
+              ><span class="tag idle"
+                ><svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="13"
+                  height="13"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  class="lucide lucide-clock"
+                  aria-hidden="true"
+                >
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <path d="M12 6v6l4 2"></path></svg
+                >À venir</span
+              >
+            </div>
+            <div class="t2" style="margin-top: 2px">
+              Nous déposerons votre dossier auprès de la FSS.
+            </div>
+          </div>
+        </div>
+        <div class="tl">
+          <span class="dot idle"
+            ><svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              class="lucide lucide-file-check-corner lucide-file-check-2"
+              aria-hidden="true"
+            >
+              <path
+                d="M10.5 22H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.706.706l3.588 3.588A2.4 2.4 0 0 1 20 8v6"
+              ></path>
+              <path d="M14 2v5a1 1 0 0 0 1 1h5"></path>
+              <path d="m14 20 2 2 4-4"></path></svg
+          ></span>
+          <div class="grow">
+            <div
+              class="row"
+              style="justify-content: space-between; align-items: flex-start; gap: 8px"
+            >
+              <span class="b">Dossier déposé</span
+              ><span class="tag idle"
+                ><svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="13"
+                  height="13"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  class="lucide lucide-clock"
+                  aria-hidden="true"
+                >
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <path d="M12 6v6l4 2"></path></svg
+                >À venir</span
+              >
+            </div>
+            <div class="t2" style="margin-top: 2px">
+              Votre preuve de dépôt sera à télécharger ici.
+            </div>
+          </div>
+        </div>
+      </section>
+      <a class="btn block" href="#"
+        ><svg
+          xmlns="http://www.w3.org/2000/svg"
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          class="lucide lucide-message-circle"
+          aria-hidden="true"
+        >
+          <path
+            d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719"
+          ></path>
+        </svg>
+        Poser une question sur WhatsApp</a
+      >
+    </main>
+    <nav class="dock" style="padding-bottom: 10px" aria-label="Menu">
+      <div class="nav5">
+        <a href="#" class=""
+          ><svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="21"
+            height="21"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            class="lucide lucide-house lucide-home"
+            aria-hidden="true"
+          >
+            <path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"></path>
+            <path
+              d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"
+            ></path></svg
+          >Accueil</a
+        ><a href="#" class=""
+          ><svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="21"
+            height="21"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            class="lucide lucide-pen-line lucide-edit-3"
+            aria-hidden="true"
+          >
+            <path d="M13 21h8"></path>
+            <path
+              d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"
+            ></path></svg
+          >Demande</a
+        ><a href="#" class=""
+          ><svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="21"
+            height="21"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            class="lucide lucide-menu"
+            aria-hidden="true"
+          >
+            <path d="M4 5h16"></path>
+            <path d="M4 12h16"></path>
+            <path d="M4 19h16"></path></svg
+          >Menu</a
+        ><a href="#" class=""
+          ><svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="21"
+            height="21"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            class="lucide lucide-graduation-cap"
+            aria-hidden="true"
+          >
+            <path
+              d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"
+            ></path>
+            <path d="M22 10v6"></path>
+            <path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"></path></svg
+          >École</a
+        ><a href="#" class="on"
+          ><svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="21"
+            height="21"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            class="lucide lucide-clipboard-check"
+            aria-hidden="true"
+          >
+            <rect width="8" height="4" x="8" y="2" rx="1" ry="1"></rect>
+            <path
+              d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"
+            ></path>
+            <path d="m9 14 2 2 4-4"></path></svg
+          >Suivi</a
+        >
+      </div>
+    </nav>
+  </body>
+</html>
