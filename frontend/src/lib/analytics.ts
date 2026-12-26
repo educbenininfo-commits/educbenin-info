@@ -108,7 +108,10 @@ export function classifySource(
 
 /** Paths that are never tracked (back-office, auth, API). */
 export function isTrackablePath(path: string): boolean {
-  return !/^\/(admin|connexion|api|auth)(\/|$)/.test(path);
+  // The last three carry a personal link: their address must never be stored.
+  return !/^\/(admin|connexion|api|auth|corriger-ma-demande|authentification-diplome|invitation)(\/|$)/.test(
+    path,
+  );
 }
 
 // ── API shapes ──────────────────────────────────────────────────────────────

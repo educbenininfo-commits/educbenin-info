@@ -8,6 +8,7 @@
 import jsPDF from 'jspdf';
 import { findCountry } from '@/lib/countries';
 import { secondDiplomaTitle } from '@/lib/diploma-requirements';
+import { publisherLine } from '@/lib/legal-info';
 import { specialtyLabel, type AuthForm } from '@/lib/dossiers-data';
 
 export interface PdfSection {
@@ -100,7 +101,7 @@ export function buildKvPdf(
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(8);
     doc.setTextColor(...PDF_INK_FAINT);
-    const generated = `Généré depuis le back-office Educ Bénin · ${now.toLocaleDateString('fr-FR', { day: '2-digit', month: 'long', year: 'numeric' })}`;
+    const generated = `${publisherLine()} · Généré le ${now.toLocaleDateString('fr-FR', { day: '2-digit', month: 'long', year: 'numeric' })}`;
     doc.text(generated, PDF_MARGIN_X, 293);
     doc.text(`Page ${pageNum} / ${pageCount}`, pageWidth - PDF_MARGIN_X, 293, { align: 'right' });
   }

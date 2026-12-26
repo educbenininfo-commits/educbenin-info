@@ -5,6 +5,7 @@ import { Send } from 'lucide-react';
 import { fetchAuthFormState, submitAuthForm, type AuthTokenState } from '@/lib/dossiers-public-api';
 import { TokenMessage, TokenPage } from '@/components/public/TokenPage';
 import { Notice } from '@/components/ui/Notice';
+import { PrivacyNote } from '@/components/public/PrivacyNote';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { PdfField } from '@/components/forms/PdfField';
 import { sendErrorMessage } from '@/lib/demande-messages';
@@ -607,6 +608,7 @@ export function AuthDiplomeForm({ token }: { token: string }) {
         </div>
 
         <Notice tone="warn">{MAIL_NOTICE}</Notice>
+        <PrivacyNote purpose="faire authentifier vos diplômes et suivre votre dossier" />
         {submitError && <Notice tone="error">{submitError}</Notice>}
         {progress !== null ? (
           <div className="panel" role="status">

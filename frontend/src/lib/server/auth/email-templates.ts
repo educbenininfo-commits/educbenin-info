@@ -19,6 +19,7 @@
 // rendered TTL matches `AUTH_VERIFICATION_TTL_MIN` (was hardcoded "15 minutes"
 // which lied when operators tuned the env var).
 import 'server-only';
+import { publisherLine } from '@/lib/legal-info';
 
 export interface EmailTemplate {
   subject: string;
@@ -121,8 +122,8 @@ export function adminInvitationEmail(args: AdminInvitationEmailArgs): EmailTempl
   const ttl = ttlWordingFr(args.expiresAt);
   return {
     subject: 'Invitation au back-office Educ Bénin',
-    html: `<p>Bonjour,</p><p>Vous avez été invité(e) à rejoindre le back-office Educ Bénin en tant que <strong>${roleLabel}</strong>.</p><p><a href="${link}">Confirmer l'invitation</a></p><p>Ce lien expire ${ttl}. Si vous n'êtes pas à l'origine de cette demande, ignorez cet e-mail.</p>`,
-    text: `Vous avez été invité(e) à rejoindre le back-office Educ Bénin en tant que ${args.roleLabel}. Confirmez votre invitation : ${args.link} — ce lien expire ${ttl}. Si vous n'êtes pas à l'origine de cette demande, ignorez cet e-mail.`,
+    html: `<p>Bonjour,</p><p>Vous avez été invité(e) à rejoindre le back-office Educ Bénin en tant que <strong>${roleLabel}</strong>.</p><p><a href="${link}">Confirmer l'invitation</a></p><p>Ce lien expire ${ttl}. Si vous n'êtes pas à l'origine de cette demande, ignorez cet e-mail.</p><p>${publisherLine()}.</p>`,
+    text: `Vous avez été invité(e) à rejoindre le back-office Educ Bénin en tant que ${args.roleLabel}. Confirmez votre invitation : ${args.link} — ce lien expire ${ttl}. Si vous n'êtes pas à l'origine de cette demande, ignorez cet e-mail.\n\n${publisherLine()}.`,
   };
 }
 

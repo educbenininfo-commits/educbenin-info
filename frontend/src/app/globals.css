@@ -1830,14 +1830,49 @@ button {
   line-height: 1.7;
   margin-bottom: 10px;
 }
-.legal .fill {
-  color: var(--prod-gold);
-  font-weight: 700;
+.legal ul {
+  list-style: disc;
+  margin: 0 0 12px;
+  padding-left: 20px;
+  color: var(--prod-ink-muted);
+  font-size: 15px;
+  line-height: 1.7;
+}
+.legal li {
+  margin-bottom: 4px;
+}
+.legal strong {
+  color: var(--prod-ink);
+}
+.legal dl {
+  display: grid;
+  grid-template-columns: minmax(150px, 220px) 1fr;
+  gap: 10px 20px;
+  margin: 0 0 12px;
+  font-size: 15px;
+  line-height: 1.6;
+}
+.legal dt {
+  color: var(--prod-ink-muted);
+}
+.legal dd {
+  margin: 0;
+  color: var(--prod-ink);
+  overflow-wrap: anywhere;
+}
+@media (max-width: 600px) {
+  .legal dl {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  .legal dd {
+    margin-bottom: 12px;
+  }
 }
 .legal .updated {
   font-size: 13px;
   color: var(--prod-ink-faint);
-  margin-bottom: 6px;
+  margin-bottom: 14px;
 }
 .legal .k {
   display: inline-flex;

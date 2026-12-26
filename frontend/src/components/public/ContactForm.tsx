@@ -3,6 +3,7 @@
 import { Check } from 'lucide-react';
 import { useState } from 'react';
 import { CountryPhoneInput } from '@/components/forms/CountryPhoneInput';
+import { PrivacyNote } from '@/components/public/PrivacyNote';
 import { createContactMessage, ContactApiError } from '@/lib/contact-public-api';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -124,6 +125,7 @@ export function ContactForm() {
             onChange={(e) => setMessage(e.target.value)}
           />
         </div>
+        <PrivacyNote purpose="vous répondre" />
         {error && <p className="err-msg">{error}</p>}
         <div>
           <button type="submit" className="btn btn-primary" disabled={submitting}>

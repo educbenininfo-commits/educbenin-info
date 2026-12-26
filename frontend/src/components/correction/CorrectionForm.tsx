@@ -16,6 +16,7 @@ import {
 } from '@/lib/dossiers-public-api';
 import { TokenMessage, TokenPage } from '@/components/public/TokenPage';
 import { Notice } from '@/components/ui/Notice';
+import { PrivacyNote } from '@/components/public/PrivacyNote';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { PdfField } from '@/components/forms/PdfField';
 import { sendErrorMessage } from '@/lib/demande-messages';
@@ -295,6 +296,7 @@ export function CorrectionForm({ token }: { token: string }) {
           </section>
         )}
 
+        <PrivacyNote purpose="traiter et suivre votre dossier" />
         {submitError && <Notice tone="error">{submitError}</Notice>}
         {progress !== null ? (
           <div className="panel" role="status">

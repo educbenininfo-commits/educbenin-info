@@ -70,6 +70,12 @@ describe('isTrackablePath', () => {
     expect(isTrackablePath('/connexion')).toBe(false);
     expect(isTrackablePath('/api/track')).toBe(false);
   });
+
+  it('never records the personal links sent to a candidate or a team member', () => {
+    expect(isTrackablePath('/corriger-ma-demande/abc123')).toBe(false);
+    expect(isTrackablePath('/authentification-diplome/abc123')).toBe(false);
+    expect(isTrackablePath('/invitation/abc123')).toBe(false);
+  });
 });
 
 describe('isGranularity', () => {

@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { DemandeConfirmation } from '@/components/public/DemandeConfirmation';
 import { CountryPhoneInput } from '@/components/forms/CountryPhoneInput';
+import { PrivacyNote } from '@/components/public/PrivacyNote';
 import { CountrySelect } from '@/components/forms/CountrySelect';
 import { PdfField } from '@/components/forms/PdfField';
 import { Notice } from '@/components/ui/Notice';
@@ -100,7 +101,7 @@ export function DemandeWizard({
   const [kept, setKept] = useState<number | 'failed' | null>(null);
   const [errors, setErrors] = useState<Errors>({});
   const [query, setQuery] = useState('');
-  const [consents, setConsents] = useState([false, false]);
+  const [consents, setConsents] = useState([false, false, false]);
   const [progress, setProgress] = useState<number | null>(null);
   const [sendError, setSendError] = useState<string | null>(null);
   const [reference, setReference] = useState<string | null>(null);
@@ -194,7 +195,7 @@ export function DemandeWizard({
       );
       return bad ? { file: bad } : {};
     }
-    return consents.every(Boolean) ? {} : { consents: 'Cochez les 2 cases pour envoyer.' };
+    return consents.every(Boolean) ? {} : { consents: 'Cochez les 3 cases pour envoyer.' };
   }
 
   async function check(id: StepId): Promise<boolean> {
@@ -236,11 +237,11 @@ export function DemandeWizard({
         form.append('categorieId', categorieId);
         if (selected[0]) form.append('filiereId', selected[0]);
       } else for (const code of selected) form.append('specialtyCodes', code);
-      // Two boxes for the four consents the server keeps.
+      // Three boxes for the four consents the server keeps.
       form.append('consent1', String(consents[0]));
-      form.append('consent2', String(consents[0]));
-      form.append('consent3', String(consents[1]));
-      form.append('consent4', String(consents[1]));
+      form.append('consent2', String(consents[1]));
+      form.append('consent3', String(consents[2]));
+      form.append('consent4', String(consents[2]));
       form.append('pdf', draft.file!);
       const res = await createDossier(form, setProgress);
       setReference(res.reference);
@@ -526,6 +527,7 @@ export function DemandeWizard({
               plus de temps.
             </Notice>
           )}
+          <PrivacyNote purpose="traiter et suivre votre dossier" />
           <fieldset className="panel">
             <legend className="sr-only">Votre accord</legend>
             {[
@@ -533,8 +535,12 @@ export function DemandeWizard({
                 J’accepte les{' '}
                 <a href="/cgu-cgv" target="_blank" rel="noopener">
                   conditions générales
-                </a>{' '}
-                et l’utilisation de mes données selon la{' '}
+                </a>
+                .
+              </>,
+              <>
+                J’accepte que mes informations et mes pièces soient utilisées pour traiter mon
+                dossier, selon la{' '}
                 <a href="/confidentialite" target="_blank" rel="noopener">
                   politique de confidentialité
                 </a>

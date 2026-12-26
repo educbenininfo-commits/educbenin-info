@@ -2,6 +2,7 @@ import { cachedListEcolesForGrid, cachedGetContactSettings } from '@/lib/server/
 import Link from 'next/link';
 import { EducBeninLogo } from '@/components/theme/EducBeninLogo';
 import { ecoleSlug } from '@/lib/ecole-display';
+import { publisherLine } from '@/lib/legal-info';
 import { formatWhatsapp, whatsappLink } from '@/lib/contact-display';
 
 // Shared footer for the multi-school public pages (/ecoles, /fss, /inmes,
@@ -88,6 +89,7 @@ export async function PublicFooter(props: { currentEcoleNom?: string } = {}) {
             <Link href="/mentions-legales">Mentions légales</Link>
             <Link href="/cgu-cgv">CGU / CGV</Link>
             <Link href="/confidentialite">Politique de confidentialité</Link>
+            <Link href="/mes-donnees">Mes données</Link>
           </div>
 
           <div>
@@ -100,7 +102,7 @@ export async function PublicFooter(props: { currentEcoleNom?: string } = {}) {
           </div>
         </div>
         <div className="legal-line">
-          <span>© 2026 Educ Bénin — Cotonou, Bénin</span>
+          <span>© 2026 {publisherLine()}</span>
           <span>{affiliationLine}</span>
         </div>
       </div>

@@ -5,6 +5,7 @@ import { useId, useState } from 'react';
 import { parsePhoneNumberFromString } from 'libphonenumber-js';
 import { CountryPhoneInput } from '@/components/forms/CountryPhoneInput';
 import { createSuggestion, SuggestionApiError } from '@/lib/suggestions-public-api';
+import { PrivacyNote } from '@/components/public/PrivacyNote';
 
 // "Suggérer" form (site copy always says "Suggérer"/"Suggestions", never
 // "Signaler"/"Signalements" — CLAUDE.md "Extension multi-écoles"). Shared
@@ -153,6 +154,7 @@ export function SuggestionForm({
               onChange={(e) => setRecherche(e.target.value)}
             />
           </div>
+          <PrivacyNote purpose="étudier votre suggestion et vous répondre" />
           {error && <p className="err-msg">{error}</p>}
           <div>
             <button type="submit" className="btn btn-primary" disabled={submitting}>

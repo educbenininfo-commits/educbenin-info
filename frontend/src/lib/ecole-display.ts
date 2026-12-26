@@ -50,6 +50,7 @@ const RESERVED_SLUGS = new Set([
   'logo',
   'maintenance',
   'mentions-legales',
+  'mes-donnees',
   'non-affiliation',
   'settings',
   'suivre-mon-dossier',

@@ -1,7 +1,6 @@
 // Écran "Non-affiliation" — page dédiée, demandée pour que le lien "En
 // savoir plus" du bandeau d'avertissement (DisclaimerBar) pointe vers une
-// explication détaillée plutôt que vers les Mentions légales (dont
-// certains champs restent "[À COMPLÉTER]" le temps de l'immatriculation).
+// explication détaillée plutôt que vers les Mentions légales.
 // Reprend et développe des faits déjà établis ailleurs sur le site
 // (DisclaimerBar, pied de page, Mentions légales § Non-affiliation, CGU/CGV
 // art. 2 et 3) — n'invente aucune nouvelle affirmation juridique.
@@ -85,8 +84,7 @@ export default async function NonAffiliationPage() {
         <h2>Pour aller plus loin</h2>
         <p>
           Cette page complète, sans les remplacer, les{' '}
-          <Link href="/mentions-legales">Mentions légales</Link> (dont certaines informations
-          d&rsquo;immatriculation restent en cours de finalisation) et les{' '}
+          <Link href="/mentions-legales">Mentions légales</Link> et les{' '}
           <Link href="/cgu-cgv">CGU / CGV</Link>. Pour toute question sur ce point, contactez{' '}
           <a href={`mailto:${contact.email}`}>{contact.email}</a> ou via la{' '}
           <Link href="/contact">page Contact</Link>.

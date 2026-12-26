@@ -26,6 +26,7 @@ import { EducBeninLogo } from '@/components/theme/EducBeninLogo';
 import { ecoleSlug } from '@/lib/ecole-display';
 import { countLabel } from '@/lib/count-label';
 import { EcoleCard } from '@/components/public/EcoleCard';
+import { publisherLine, LEGAL_INFO } from '@/lib/legal-info';
 import { formatWhatsapp, whatsappLink } from '@/lib/contact-display';
 
 const HERO_TRACK: { label: string; state: 'done' | 'now' | 'next' }[] = [
@@ -36,15 +37,14 @@ const HERO_TRACK: { label: string; state: 'done' | 'now' | 'next' }[] = [
   { label: 'Dossier déposé avec succès', state: 'next' },
 ];
 
-// Minimal, strictly factual JSON-LD (name/url/description/logo only) — no
-// address, phone, or founding date, since none of that is finalized yet
-// (see Mentions légales' "[À COMPLÉTER]" fields). Fabricating those for SEO
-// would risk a Google structured-data mismatch penalty, not help ranking.
+// Minimal, strictly factual JSON-LD; the legal details live on the Mentions
+// légales page.
 const ORGANIZATION_JSON_LD = {
   '@context': 'https://schema.org',
   '@type': 'Organization',
-  name: 'Educ Bénin',
-  url: 'https://www.educbenin.info',
+  name: LEGAL_INFO.site.name,
+  legalName: LEGAL_INFO.publisher.name,
+  url: LEGAL_INFO.site.url,
   logo: 'https://www.educbenin.info/logo/lockup-dark.svg',
   description:
     "Educ Bénin accompagne les candidats de la FSS et de l'INMeS : rassemblement des pièces, authentification de diplôme pour les candidats étrangers, inscription en ligne et dépôt du dossier — avec un suivi clair à chaque étape.",
@@ -256,6 +256,7 @@ export default async function Home() {
               <Link href="/mentions-legales">Mentions légales</Link>
               <Link href="/cgu-cgv">CGU / CGV</Link>
               <Link href="/confidentialite">Politique de confidentialité</Link>
+              <Link href="/mes-donnees">Mes données</Link>
             </div>
             <div>
               <h6>Contact</h6>
@@ -267,7 +268,7 @@ export default async function Home() {
             </div>
           </div>
           <div className="legal-line">
-            <span>© 2026 Educ Bénin — Cotonou, Bénin</span>
+            <span>© 2026 {publisherLine()}</span>
             <span>Aucune affiliation avec la FSS, l&rsquo;INMeS ou l&rsquo;UAC</span>
           </div>
         </div>
