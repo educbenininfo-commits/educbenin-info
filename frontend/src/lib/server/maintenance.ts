@@ -13,12 +13,26 @@ import { redis } from './redis';
 
 const REDIS_KEY = 'site:maintenance:enabled';
 
+// Past this, the visitor gets the page rather than a longer wait.
+const READ_TIMEOUT_MS = 1000;
+
 let memoryState = false;
 
 export async function getMaintenanceEnabled(): Promise<boolean> {
   if (!redis) return memoryState;
-  const value = await redis.get<boolean>(REDIS_KEY);
-  return value === true;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const timeout = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(new Error('timeout')), READ_TIMEOUT_MS);
+    });
+    return (await Promise.race([redis.get<boolean>(REDIS_KEY), timeout])) === true;
+  } catch (err) {
+    // Runs on every public page: a Redis outage must not take the site down.
+    console.warn('maintenance flag unreadable, site stays open', String(err));
+    return false;
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 export async function setMaintenanceEnabled(enabled: boolean): Promise<void> {
