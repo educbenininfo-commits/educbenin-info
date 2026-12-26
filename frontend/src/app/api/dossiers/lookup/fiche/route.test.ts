@@ -37,6 +37,16 @@ beforeEach(() => {
 });
 
 describe('POST /api/dossiers/lookup/fiche', () => {
+  it('accepts a lowercase reference', async () => {
+    prismaMock.dossier.findFirst.mockResolvedValueOnce(null);
+    await POST(makeReq({ reference: 'eb-202609-001' }));
+    expect(prismaMock.dossier.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { reference: 'EB-202609-001', whatsapp: '+229 97 00 00 00' },
+      }),
+    );
+  });
+
   it('uploads the fiche and sets ficheUploaded/ficheUrl when stage === 3', async () => {
     prismaMock.dossier.findFirst.mockResolvedValueOnce({
       id: 'dos_1',

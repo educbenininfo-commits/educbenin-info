@@ -11,9 +11,10 @@
 // placeholders, not pre-filled values — same "real blank form" principle
 // applied throughout the public screens.
 
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
-import { api, ApiError, storeCsrfToken } from '@/lib/api';
+import { api, storeCsrfToken } from '@/lib/api';
+import { loginErrorMessage, loginReasonMessage } from '@/lib/login-messages';
 import { useAuth } from '@/contexts/AuthContext';
 import { EducBeninLogo } from '@/components/theme/EducBeninLogo';
 
@@ -28,6 +29,11 @@ export default function ConnexionPage() {
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
+  // Set by the /admin gate when it sends someone back here.
+  useEffect(() => {
+    setError(loginReasonMessage(new URLSearchParams(window.location.search).get('raison')));
+  }, []);
+
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
     setSubmitting(true);
@@ -41,7 +47,7 @@ export default function ConnexionPage() {
       await refresh();
       router.push(DASHBOARD_PATH);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Erreur inconnue.');
+      setError(loginErrorMessage(err));
     } finally {
       setSubmitting(false);
     }

@@ -3693,6 +3693,11 @@ table.dtable tr:last-child td {
 body:has(.overlay.show) .pwa-fab {
   display: none;
 }
+@media (min-width: 761px) {
+  .pwa-fab.over-hero {
+    display: none;
+  }
+}
 /* Phone: in the page flow, below the content, so it never covers a button. */
 @media (max-width: 760px) {
   .pwa-fab {

@@ -30,6 +30,7 @@ export function RejectedDossiersList() {
   const canRestore = canOnModule(useBackofficeAdmin(), 'dossiersRejetes', 'manage');
   const searchParams = useSearchParams();
   const query = searchParams.get('q') ?? '';
+  const [confirmId, setConfirmId] = useState<string | null>(null);
   const [restoringId, setRestoringId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
@@ -41,6 +42,7 @@ export function RejectedDossiersList() {
 
   async function handleRestore(id: string) {
     setError(null);
+    setConfirmId(null);
     setRestoringId(id);
     try {
       await restoreDossier(id);
@@ -67,19 +69,42 @@ export function RejectedDossiersList() {
   };
   const v = (n: number) => (loading && !data ? '—' : n);
 
-  const restoreButton = (d: DossierListItem) => (
-    <button
-      type="button"
-      className={`btn btn-outline btn-sm${!canRestore || restoringId === d.id ? ' is-disabled' : ''}`}
-      disabled={!canRestore || restoringId === d.id}
-      onClick={(e) => {
-        e.stopPropagation();
-        void handleRestore(d.id);
-      }}
-    >
-      {restoringId === d.id ? 'Restauration…' : 'Restaurer'}
-    </button>
-  );
+  const restoreButton = (d: DossierListItem) =>
+    confirmId === d.id ? (
+      <div onClick={(e) => e.stopPropagation()}>
+        <div className="hint" style={{ marginBottom: 6 }}>
+          Restaurer vers « Dossiers reçus » ?
+        </div>
+        <div style={{ display: 'flex', gap: 6 }}>
+          <button
+            type="button"
+            className="btn btn-primary btn-sm"
+            onClick={() => void handleRestore(d.id)}
+          >
+            Confirmer
+          </button>
+          <button
+            type="button"
+            className="btn btn-outline btn-sm"
+            onClick={() => setConfirmId(null)}
+          >
+            Annuler
+          </button>
+        </div>
+      </div>
+    ) : (
+      <button
+        type="button"
+        className={`btn btn-outline btn-sm${!canRestore || restoringId === d.id ? ' is-disabled' : ''}`}
+        disabled={!canRestore || restoringId === d.id}
+        onClick={(e) => {
+          e.stopPropagation();
+          setConfirmId(d.id);
+        }}
+      >
+        {restoringId === d.id ? 'Restauration…' : 'Restaurer'}
+      </button>
+    );
 
   return (
     <>

@@ -1,11 +1,13 @@
 'use client';
 
-import { useRef, useState, type ReactNode } from 'react';
+import { useRef, useState } from 'react';
 import { lookupDossier, uploadFiche, type LookupResult } from '@/lib/dossiers-public-api';
 import { CountryPhoneInput } from '@/components/forms/CountryPhoneInput';
 import { UploadHint } from '@/components/forms/UploadHint';
 import { formatRelativeTime } from '@/lib/dossiers-data';
-import { trackingStageState, type TrackingStageState } from '@/lib/tracking-stage';
+import type { TrackingStageState } from '@/lib/tracking-stage';
+import { trackingSteps } from '@/lib/tracking-steps';
+import { whatsappLink } from '@/lib/contact-display';
 
 // DESIGN-SPEC.md section "3. Suivre mon dossier" + educbenin-prototype.html
 // (#trackPick / #timeline / renderTimeline). The prototype's own demo state
@@ -21,44 +23,13 @@ import { trackingStageState, type TrackingStageState } from '@/lib/tracking-stag
 // it's a real link, opened in a new tab rather than requiring copy/paste.
 const CUO_URL = 'https://cuo.sigan-uac.bj';
 
-const STAGES: { t: string; d: ReactNode }[] = [
-  {
-    t: 'Dossier en cours de traitement',
-    d: 'Vos pièces sont en cours de vérification par notre équipe.',
-  },
-  {
-    t: 'Authentification du diplôme en cours',
-    d: "Un lien vous a été envoyé par WhatsApp pour remplir le formulaire d'authentification.",
-  },
-  {
-    t: 'Inscription en ligne',
-    d: (
-      <>
-        Inscrivez-vous sur{' '}
-        <a href={CUO_URL} target="_blank" rel="noopener noreferrer">
-          cuo.sigan-uac.bj
-        </a>{' '}
-        puis transmettez votre fiche d&rsquo;inscription ci-dessous.
-      </>
-    ),
-  },
-  {
-    t: 'Dépôt de dossier en cours',
-    d: 'Votre dossier complet est en cours de dépôt auprès de la FSS.',
-  },
-  {
-    t: 'Dossier déposé avec succès',
-    d: 'Votre preuve de dépôt est disponible au téléchargement.',
-  },
-];
-
 const STATE_LABEL: Record<TrackingStageState, string> = {
   done: 'Terminé',
   now: 'En cours',
   next: 'À venir',
 };
 
-export function TrackingDemo() {
+export function TrackingDemo({ contactWhatsapp }: { contactWhatsapp: string }) {
   const [refInput, setRefInput] = useState('');
   const [waInput, setWaInput] = useState('');
   const [loading, setLoading] = useState(false);
@@ -112,6 +83,7 @@ export function TrackingDemo() {
   }
 
   const active = dossier?.stage ?? null;
+  const steps = dossier ? trackingSteps(dossier) : [];
 
   return (
     <>
@@ -164,32 +136,43 @@ export function TrackingDemo() {
                   Motif : {dossier?.motifRejet || 'aucun motif communiqué.'}
                 </div>
                 <div className="comment-note">
-                  💬 Besoin d&rsquo;en savoir plus&nbsp;? Contactez-nous via WhatsApp en précisant
-                  le motif de votre préoccupation.
+                  💬 Pour corriger votre dossier, écrivez-nous sur WhatsApp : notre équipe vous
+                  indiquera quoi reprendre et vous enverra un lien de correction.
+                </div>
+                <div style={{ marginTop: 10 }}>
+                  <a
+                    className="btn btn-primary btn-sm"
+                    href={whatsappLink(
+                      contactWhatsapp,
+                      `Bonjour, je souhaite corriger mon dossier ${dossier?.reference ?? ''}.`,
+                    )}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    Corriger mon dossier via WhatsApp
+                  </a>
                 </div>
               </div>
             </div>
           ) : (
-            STAGES.map((stage, i) => {
-              const n = i + 1;
-              const state = trackingStageState(n, active);
+            steps.map(({ n, title, desc, state }, i) => {
               return (
-                <div key={stage.t} className="tl-row">
+                <div key={n} className="tl-row">
                   <div className="tl-node">
                     <div
                       className={`tl-dot${state === 'done' ? ' done' : state === 'now' ? ' now' : ''}`}
                     />
-                    {i < STAGES.length - 1 && (
+                    {i < steps.length - 1 && (
                       <div className={`tl-line${state === 'done' ? ' done' : ''}`} />
                     )}
                   </div>
                   <div className="tl-body">
                     <div className="tl-title">
-                      {stage.t}
+                      {title}
                       <span className={`st ${state}`}>{STATE_LABEL[state]}</span>
                     </div>
-                    <div className="tl-desc">{stage.d}</div>
-                    {n === 2 && state === 'now' && (
+                    <div className="tl-desc">{desc}</div>
+                    {n === 2 && state === 'now' && dossier?.authStatus === 'sent' && (
                       <div className="comment-note">
                         💬 Consultez votre WhatsApp : le formulaire d&rsquo;authentification de
                         diplôme vous attend.
@@ -255,7 +238,7 @@ export function TrackingDemo() {
                     )}
                     {n === 5 && state === 'done' && (
                       <div className="cuo-note">
-                        📄 Preuve de dépôt FSS disponible —{' '}
+                        📄 Preuve de dépôt —{' '}
                         {dossier?.recepisseUrl ? (
                           <a href={dossier.recepisseUrl} target="_blank" rel="noopener noreferrer">
                             <strong>télécharger le PDF</strong>

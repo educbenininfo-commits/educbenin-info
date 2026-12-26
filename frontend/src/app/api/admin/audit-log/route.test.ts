@@ -96,6 +96,14 @@ describe('dossier history follows the module permissions', () => {
     expect((await GET(makeGet(DOSSIER_URL))).status).toBe(200);
   });
 
+  it('asks for the name of who acted', async () => {
+    grid('read', 'read');
+    await GET(makeGet(DOSSIER_URL));
+    expect(prismaMock.adminAction.findMany.mock.calls[0]?.[0]?.select).toMatchObject({
+      actor: { select: { name: true, email: true } },
+    });
+  });
+
   it('leaves dossier rows out of the general log for a restricted admin', async () => {
     grid('none', 'none');
     expect((await GET(makeGet('http://test/api/admin/audit-log'))).status).toBe(200);
@@ -244,6 +252,7 @@ describe('GET /api/admin/audit-log [Wave 1]', () => {
     expect(args?.select).toEqual({
       id: true,
       actorId: true,
+      actor: { select: { name: true, email: true } },
       action: true,
       targetType: true,
       targetId: true,

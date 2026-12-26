@@ -8,6 +8,7 @@ import type { Metadata } from 'next';
 import { PublicNav } from '@/components/public/PublicNav';
 import { PublicBottomNav } from '@/components/public/PublicBottomNav';
 import { TrackingDemo } from '@/components/suivi/TrackingDemo';
+import { cachedGetContactSettings } from '@/lib/server/public-cache';
 import { PublicFooter } from '@/components/public/PublicFooter';
 
 // Dynamic like every page carrying PublicFooter (it reads écoles + contact
@@ -21,7 +22,8 @@ export const metadata: Metadata = {
   alternates: { canonical: '/suivre-mon-dossier' },
 };
 
-export default function SuiviPage() {
+export default async function SuiviPage() {
+  const contact = await cachedGetContactSettings();
   return (
     <div className="prod">
       <PublicNav active="suivi" />
@@ -57,7 +59,7 @@ export default function SuiviPage() {
       </div>
 
       <div className="pw content-pad">
-        <TrackingDemo />
+        <TrackingDemo contactWhatsapp={contact.whatsapp} />
       </div>
 
       <PublicFooter />

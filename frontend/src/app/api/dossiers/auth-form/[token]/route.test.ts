@@ -166,6 +166,23 @@ beforeEach(() => {
 });
 
 describe('POST /api/dossiers/auth-form/[token]', () => {
+  it.each([{ naissance: '01/01/2090' }, { 'bac.annee': 'abcd' }, { 'doctorat.annee': '2999' }])(
+    'refuses an impossible date %o',
+    async (over) => {
+      prismaMock.dossier.findUnique.mockResolvedValueOnce({
+        id: 'dos_1',
+        reference: 'EB-202609-001',
+        stage: 2,
+        authTokenExpiresAt: new Date(Date.now() + 60_000),
+        authSubmittedAt: null,
+        authFormData: null,
+      } as never);
+      const res = await POST(makePostReq('tok_live', authFormFields(over)), paramsOf('tok_live'));
+      expect(res.status).toBe(400);
+      expect(prismaMock.dossier.update).not.toHaveBeenCalled();
+    },
+  );
+
   it('stores authFormData + both diploma document paths, capped at 5 MB each, and sets authSubmittedAt', async () => {
     prismaMock.dossier.findUnique.mockResolvedValueOnce({
       id: 'dos_1',

@@ -31,7 +31,7 @@ async function findEcole(params: Props['params']) {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const ecole = await findEcole(params);
-  if (!ecole) return {};
+  if (!ecole) return { title: 'Page introuvable' };
   return {
     title: `École — ${ecole.nom}`,
     description: `Accompagnement Educ Bénin pour les candidats de l’établissement ${ecole.nom}.`,

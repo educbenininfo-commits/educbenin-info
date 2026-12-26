@@ -23,21 +23,27 @@ import { detectDefaultCountry } from '@/lib/countries';
 
 type ViewState = 'loading' | 'ready' | 'submitted' | CorrectionTokenState;
 
-const REASON_COPY: Record<'invalid' | 'expired' | 'wrong-stage', { title: string; body: string }> =
-  {
-    invalid: {
-      title: 'Lien invalide',
-      body: "Ce lien de correction n'est pas reconnu. Vérifiez le lien reçu par WhatsApp ou contactez notre équipe.",
-    },
-    expired: {
-      title: 'Lien expiré',
-      body: 'Ce lien de correction a expiré. Contactez notre équipe pour en recevoir un nouveau.',
-    },
-    'wrong-stage': {
-      title: 'Étape non disponible',
-      body: "Ce formulaire n'est plus disponible pour ce dossier — son traitement a avancé à une autre étape.",
-    },
-  };
+const REASON_COPY: Record<
+  'invalid' | 'expired' | 'already-submitted' | 'wrong-stage',
+  { title: string; body: string }
+> = {
+  invalid: {
+    title: 'Lien invalide',
+    body: "Ce lien de correction n'est pas reconnu. Vérifiez le lien reçu par WhatsApp ou contactez notre équipe.",
+  },
+  expired: {
+    title: 'Lien expiré',
+    body: 'Ce lien de correction a expiré. Contactez notre équipe pour en recevoir un nouveau.',
+  },
+  'already-submitted': {
+    title: 'Correction déjà envoyée',
+    body: 'Votre correction a bien été reçue. Si une autre modification est nécessaire, contactez notre équipe pour recevoir un nouveau lien.',
+  },
+  'wrong-stage': {
+    title: 'Étape non disponible',
+    body: "Ce formulaire n'est plus disponible pour ce dossier — son traitement a avancé à une autre étape.",
+  },
+};
 
 function BareHeader() {
   return (
@@ -80,6 +86,10 @@ export function CorrectionForm({ token }: { token: string }) {
     'isDes' | 'categorieLabel' | 'filieres'
   > | null>(null);
   const [filiereId, setFiliereId] = useState<string | null>(null);
+  const [toCorrect, setToCorrect] = useState<Pick<CorrectionPrefill, 'motif' | 'comments'>>({
+    motif: null,
+    comments: [],
+  });
   const [file, setFile] = useState<File | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -96,6 +106,7 @@ export function CorrectionForm({ token }: { token: string }) {
         if (result.prefill.nationalite) setNationalite(result.prefill.nationalite);
         setSelectedCodes(result.prefill.specialtyCodes);
         setProgramme(result.prefill);
+        setToCorrect(result.prefill);
         setFiliereId(result.prefill.filiereId);
         setView('ready');
       } else {
@@ -142,9 +153,11 @@ export function CorrectionForm({ token }: { token: string }) {
       setView('submitted');
     } catch (err) {
       setSubmitError(
-        err instanceof DossierApiError
-          ? 'Votre correction n’a pas pu être envoyée. Merci de vérifier vos informations et de réessayer.'
-          : 'Impossible de contacter le serveur. Vérifiez votre connexion et réessayez.',
+        err instanceof DossierApiError && err.code === 'TOKEN_ALREADY_SUBMITTED'
+          ? 'Votre correction a déjà été envoyée avec ce lien.'
+          : err instanceof DossierApiError
+            ? 'Votre correction n’a pas pu être envoyée. Merci de vérifier vos informations et de réessayer.'
+            : 'Impossible de contacter le serveur. Vérifiez votre connexion et réessayez.',
       );
     } finally {
       setSubmitting(false);
@@ -198,6 +211,20 @@ export function CorrectionForm({ token }: { token: string }) {
       </div>
 
       <div className="section pw">
+        {(toCorrect.motif || toCorrect.comments.length > 0) && (
+          <div className="callout warn" style={{ marginBottom: 20 }}>
+            <span className="icn">⚠️</span>
+            <div>
+              <strong>Ce que notre équipe vous demande de corriger</strong>
+              {toCorrect.motif && <p style={{ marginTop: 6 }}>{toCorrect.motif}</p>}
+              {toCorrect.comments.map((c) => (
+                <p key={c.id} style={{ marginTop: 6 }}>
+                  {c.text}
+                </p>
+              ))}
+            </div>
+          </div>
+        )}
         <div className="doc-card">
           <div className="field">
             <label>

@@ -17,12 +17,16 @@ import { prisma } from '@/lib/server/prisma';
 import { logAdminAction } from '@/lib/server/admin/audit';
 import { withSignedFileUrls } from '@/lib/server/dossiers/resolve-file-urls';
 import type { AuthForm } from '@/lib/dossiers-data';
+import { isValidBirthDate, isValidGraduationYear } from '@/lib/form-dates';
 
 const InstitutionPatch = z
   .object({
     institution: z.string().trim().min(1),
     email: z.string().trim().email(),
-    annee: z.string().trim().min(1),
+    annee: z
+      .string()
+      .trim()
+      .refine((v) => isValidGraduationYear(v)),
     pays: z.string().trim().min(1),
     adresse: z.string().trim().min(1),
   })
@@ -38,7 +42,10 @@ const Body = z.object({
     .object({
       nom: z.string().trim().min(1),
       prenom: z.string().trim().min(1),
-      naissance: z.string().trim().min(1),
+      naissance: z
+        .string()
+        .trim()
+        .refine((v) => isValidBirthDate(v)),
       lieuNaissance: z.string().trim().min(1),
       nationalite: z.string().trim().min(1),
       adresse: z.string().trim().min(1),

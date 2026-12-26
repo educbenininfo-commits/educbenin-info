@@ -8,6 +8,7 @@ import {
   type TarifBaremeRow,
   type TarifMode,
 } from '@/lib/admin-tarifs-api';
+import { saveErrorMessage } from '@/lib/save-messages';
 import { fmtF2 } from '@/lib/format';
 import { ListGridToggle, type ViewMode } from '@/components/backoffice/ListGridToggle';
 
@@ -29,6 +30,7 @@ export function TarifsList() {
   const [supplement, setSupplement] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
 
   async function load() {
     setLoading(true);
@@ -70,6 +72,7 @@ export function TarifsList() {
 
   async function handleSave() {
     setError(null);
+    setSaved(false);
     if (mode === 'unique') {
       const n = Number(montantUnique);
       if (!montantUnique.trim() || !Number.isFinite(n) || n <= 0) {
@@ -107,8 +110,9 @@ export function TarifsList() {
           : {}),
       });
       await load();
-    } catch {
-      setError("Impossible d'enregistrer ce barème.");
+      setSaved(true);
+    } catch (err) {
+      setError(saveErrorMessage(err));
     } finally {
       setSaving(false);
     }
@@ -212,8 +216,13 @@ export function TarifsList() {
           disabled={saving}
           onClick={() => void handleSave()}
         >
-          {saving ? 'Enregistrement…' : 'Modifier le barème'}
+          {saving ? 'Enregistrement…' : 'Enregistrer le barème'}
         </button>
+        {saved && (
+          <p className="hint" role="status" style={{ marginTop: 10 }}>
+            ✓ Barème enregistré. Il est en vigueur dès maintenant sur le site.
+          </p>
+        )}
       </div>
 
       <div

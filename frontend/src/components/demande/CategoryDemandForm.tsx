@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef, useState } from 'react';
+import { DemandeConfirmation } from '@/components/public/DemandeConfirmation';
 import { isValidPhoneNumber } from 'libphonenumber-js';
 import { createDossier, DossierApiError } from '@/lib/dossiers-public-api';
 import { CountryPhoneInput } from '@/components/forms/CountryPhoneInput';
@@ -167,16 +168,7 @@ export function CategoryDemandForm({
   }
 
   if (submitted) {
-    return (
-      <div className="confirm-panel">
-        <div className="ok-badge">✓</div>
-        <h3>Demande bien reçue</h3>
-        <p style={{ color: 'var(--prod-ink-muted)', marginTop: 8, fontSize: 13.5 }}>
-          Conservez votre référence de dossier et surveillez votre WhatsApp.
-        </p>
-        <div className="ref mono">{reference}</div>
-      </div>
-    );
+    return <DemandeConfirmation reference={reference} />;
   }
 
   return (

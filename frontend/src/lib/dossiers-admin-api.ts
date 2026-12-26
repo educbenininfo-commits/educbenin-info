@@ -80,6 +80,7 @@ export async function editDossier(
 export interface AuditLogEntry {
   id: string;
   actorId: string;
+  actor?: { name: string | null; email: string };
   action: string;
   metadata: unknown;
   createdAt: string;

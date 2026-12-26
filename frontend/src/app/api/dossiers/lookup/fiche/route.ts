@@ -7,10 +7,11 @@ import { prisma } from '@/lib/server/prisma';
 import { redis } from '@/lib/server/redis';
 import { createEmailLimiter } from '@/lib/server/middleware/rate-limit-by-email';
 import { makeRequestContext, withRequestContext } from '@/lib/server/observability/request-context';
+import { normalizeReference } from '@/lib/dossier-reference';
 import { uploadPublicFile } from '@/lib/server/upload/uploadPublicFile';
 
 const Fields = z.object({
-  reference: z.string().trim().min(1),
+  reference: z.string().transform(normalizeReference).pipe(z.string().min(1)),
   whatsapp: z.string().trim().min(1),
 });
 

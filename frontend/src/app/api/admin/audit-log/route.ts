@@ -116,6 +116,7 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
       select: {
         id: true,
         actorId: true,
+        actor: { select: { name: true, email: true } },
         action: true,
         targetType: true,
         targetId: true,

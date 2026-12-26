@@ -44,7 +44,7 @@ const ibmPlexMono = IBM_Plex_Mono({
 
 const SITE_URL = 'https://www.educbenin.info';
 const SITE_DESCRIPTION =
-  "Educ Bénin accompagne les médecins candidats aux 27 spécialités de la FSS : rassemblement des pièces, authentification de diplôme, inscription en ligne et dépôt du dossier — avec un suivi clair à chaque étape. Service indépendant, sans affiliation avec la FSS ni l'UAC.";
+  "Educ Bénin accompagne les candidats aux facultés et instituts de l'UAC : rassemblement des pièces, authentification de diplôme, inscription en ligne et dépôt du dossier — avec un suivi clair à chaque étape. Service indépendant, sans affiliation avec l'UAC ni ses établissements.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),

@@ -3,6 +3,8 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { authSections, buildKvPdf, demandeSections } from '@/lib/dossier-pdf';
+import { actionLabel, authSendButtonState } from '@/lib/dossier-actions';
+import { parsePaye } from '@/lib/payment-input';
 import { invalidateCachePrefix } from '@/lib/useApi';
 import {
   STAGE_NAMES,
@@ -12,7 +14,6 @@ import {
   specialtyLabel,
   formatRelativeTime,
   formatDateTime,
-  isNationalCandidate,
   nextStageFor,
   prevStageFor,
   type DossierDetail,
@@ -50,7 +51,6 @@ import {
 // each time) and every action calls the real admin route instead of mutating
 // local state.
 
-type AuthSendButtonState = { enabled: boolean; hidden: boolean; label: string; title: string };
 type FicheButtonState = { enabled: boolean; title: string };
 type RecepisseButtonState = {
   enabled: boolean;
@@ -63,42 +63,6 @@ function countryLabel(iso2: string | undefined | null): string {
   if (!iso2) return '—';
   const c = findCountry(iso2);
   return c ? `${c.flag} ${c.nameFr}` : iso2;
-}
-
-// The auth-send button always stays clickable at stage 2, whether this is
-// the first send or a resend — previously it disabled itself and showed
-// only "En attente du candidat" the moment a link was sent, with no way
-// to resend if the candidate never got it or made a mistake.
-// 10-backoffice-dossiers.md: "Authentification du diplôme" only applies to
-// foreign candidates — a national (Béninois) dossier never passes through
-// stage 2 at all (see nextStageFor/prevStageFor), so the button has
-// nothing to do for it and is hidden entirely rather than shown disabled
-// with a misleading "already handled" label.
-function authSendButtonState(d: DossierDetail): AuthSendButtonState {
-  if (isNationalCandidate(d.nationalite)) {
-    return { enabled: false, hidden: true, label: '', title: '' };
-  }
-  if (d.stage !== 2) {
-    return {
-      enabled: false,
-      hidden: false,
-      label: d.stage > 2 ? 'Authentification déjà traitée' : "Formulaire d'authentification",
-      title:
-        d.stage > 2
-          ? 'Cette étape est déjà terminée pour ce dossier.'
-          : 'Disponible une fois le dossier à l’étape « Authentification du diplôme en cours ».',
-    };
-  }
-  return {
-    enabled: true,
-    hidden: false,
-    label: d.authSentAt
-      ? "Renvoyer le formulaire d'authentification"
-      : "Envoyer le formulaire d'authentification",
-    title: d.authSentAt
-      ? 'Envoie un nouveau lien par WhatsApp (le précédent lien cesse de fonctionner).'
-      : 'Envoie le lien du formulaire par WhatsApp au candidat.',
-  };
 }
 
 function ficheButtonState(d: DossierDetail): FicheButtonState {
@@ -195,6 +159,7 @@ export function DossierModal({
   const [actionError, setActionError] = useState<string | null>(null);
   const [actionLoading, setActionLoading] = useState(false);
   const [payeInput, setPayeInput] = useState('0');
+  const [payeError, setPayeError] = useState<string | null>(null);
   const [publicComment, setPublicComment] = useState('');
   const [internalComment, setInternalComment] = useState('');
   const [commentSubmitting, setCommentSubmitting] = useState(false);
@@ -230,6 +195,22 @@ export function DossierModal({
     // (No react-hooks/exhaustive-deps plugin is configured in this repo's
     // eslint.config.mjs, so no disable directive is needed here.)
   }, [id]);
+
+  // Esc closes the topmost window; never while saving or editing (unsaved text).
+  useEffect(() => {
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key !== 'Escape' || e.defaultPrevented) return;
+      if (deleteModalOpen) {
+        if (!deleteBusy) setDeleteModalOpen(false);
+      } else if (confirm) {
+        if (!actionLoading) setConfirm(null);
+      } else if (!actionLoading && !editing && !commentSubmitting) {
+        onClose();
+      }
+    }
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [deleteModalOpen, deleteBusy, confirm, actionLoading, editing, commentSubmitting, onClose]);
 
   async function loadHistory() {
     setHistoryLoading(true);
@@ -347,11 +328,11 @@ export function DossierModal({
 
   async function commitPaye() {
     if (!dossier) return;
-    const parsed = parseInt(payeInput || '0', 10);
-    const value = Number.isNaN(parsed) ? 0 : parsed;
-    if (value === dossier.paye) return;
+    const parsed = parsePaye(payeInput, totalDue);
+    setPayeError(parsed.ok ? null : parsed.message);
+    if (!parsed.ok || parsed.value === dossier.paye) return;
     try {
-      const res = await updateDossierPayment(dossier.id, { paye: value });
+      const res = await updateDossierPayment(dossier.id, { paye: parsed.value });
       setDossier(res.dossier);
       setPayeInput(String(res.dossier.paye));
     } catch {
@@ -1023,14 +1004,21 @@ export function DossierModal({
                   <div className="field" style={{ marginBottom: 0 }}>
                     <label>Payé</label>
                     <input
-                      className="mono"
+                      className={`mono${payeError ? ' err' : ''}`}
                       type="number"
+                      min={0}
+                      max={totalDue}
                       step={1000}
                       value={payeInput}
                       disabled={!canManage}
                       onChange={(e) => setPayeInput(e.target.value)}
                       onBlur={() => void commitPaye()}
                     />
+                    {payeError && (
+                      <p className="err-msg" role="alert" style={{ marginTop: 6 }}>
+                        {payeError}
+                      </p>
+                    )}
                   </div>
                 </div>
                 <div className="pay-field-row" style={{ marginTop: 14 }}>
@@ -1150,8 +1138,11 @@ export function DossierModal({
                 ) : (
                   history.map((h) => (
                     <div key={h.id} className="bubble int" style={{ marginBottom: 8 }}>
-                      <strong>{h.action}</strong>
-                      <div className="meta">{formatDateTime(h.createdAt)}</div>
+                      <strong>{actionLabel(h.action)}</strong>
+                      <div className="meta">
+                        {h.actor && `${h.actor.name || h.actor.email} · `}
+                        {formatDateTime(h.createdAt)}
+                      </div>
                     </div>
                   ))
                 )}

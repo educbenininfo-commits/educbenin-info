@@ -8,6 +8,7 @@
 // le serveur re-vérifie chaque droit.
 
 import { useState } from 'react';
+import { formatDateTime } from '@/lib/dossiers-data';
 import { useSearchParams } from 'next/navigation';
 import {
   Ban,
@@ -618,8 +619,10 @@ export function TeamList() {
                     {invitePill(inv)}
                   </div>
                   <div className="mc-row inline">
-                    <span className="mc-label">Expire le</span>
-                    <span>{dateFr(inv.expiresAt)}</span>
+                    <span className="mc-label">
+                      {inv.status === 'PENDING' ? 'Expire le' : 'Expirée le'}
+                    </span>
+                    <span>{formatDateTime(inv.expiresAt)}</span>
                   </div>
                   <div className="mc-row">
                     <span className="mc-label">Accès</span>
@@ -668,7 +671,13 @@ export function TeamList() {
                       <td>
                         <PermChips perms={permsOf(inv.role, inv.modulePermissions)} />
                       </td>
-                      <td>{invitePill(inv)}</td>
+                      <td>
+                        {invitePill(inv)}
+                        <div className="hint" style={{ marginTop: 4 }}>
+                          {inv.status === 'PENDING' ? 'Expire le' : 'Expirée le'}{' '}
+                          {formatDateTime(inv.expiresAt)}
+                        </div>
+                      </td>
                       {canManageTeam && <td>{resendButton(inv)}</td>}
                     </tr>
                   ))}

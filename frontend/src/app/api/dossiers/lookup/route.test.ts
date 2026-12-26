@@ -41,11 +41,46 @@ describe('GET /api/dossiers/lookup', () => {
       ficheUploaded: false,
       recepisseUrl: null,
       comments: [],
+      ecoleNom: null,
+      authStatus: 'todo',
     });
     expect(prismaMock.dossier.findFirst).toHaveBeenCalledWith({
       where: { reference: 'EB-202609-001', whatsapp: '+229 97 00 00 00' },
       select: expect.objectContaining({ stage: true }),
     });
+  });
+
+  it('finds the dossier whatever the case of the reference', async () => {
+    prismaMock.dossier.findFirst.mockResolvedValueOnce(null);
+    await GET(makeReq('reference=eb-202609-001&whatsapp=%2B229+97+00+00+00'));
+    expect(prismaMock.dossier.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { reference: 'EB-202609-001', whatsapp: '+229 97 00 00 00' },
+      }),
+    );
+  });
+
+  it.each([
+    [{ nationalite: 'BJ', stage: 3 }, 'skipped'],
+    [{ nationalite: 'BJ', stage: 2 }, 'todo'],
+    [{ nationalite: 'TG', stage: 2 }, 'todo'],
+    [{ nationalite: 'TG', stage: 2, authSentAt: new Date() }, 'sent'],
+    [
+      { nationalite: 'TG', stage: 2, authSentAt: new Date(), authSubmittedAt: new Date() },
+      'submitted',
+    ],
+  ])('reports the school and authentication status for %o', async (over, authStatus) => {
+    prismaMock.dossier.findFirst.mockResolvedValueOnce({
+      reference: 'EB-202609-001',
+      comments: [],
+      ecole: { nom: 'INMeS' },
+      ...over,
+    } as never);
+    const body = await (
+      await GET(makeReq('reference=EB-202609-001&whatsapp=%2B229+97+00+00+00'))
+    ).json();
+    expect(body).toMatchObject({ ecoleNom: 'INMeS', authStatus });
+    expect(body).not.toHaveProperty('nationalite');
   });
 
   it('returns motifRejet only when stage is 0', async () => {

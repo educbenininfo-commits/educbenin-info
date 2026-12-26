@@ -19,7 +19,7 @@ import {
 import { SPECIALTIES } from '@/lib/specialties';
 import { isDesCategorie } from '@/lib/diploma-requirements';
 
-export type CorrectionTokenReason = 'invalid' | 'expired' | 'wrong-stage';
+export type CorrectionTokenReason = 'invalid' | 'expired' | 'already-submitted' | 'wrong-stage';
 
 interface DossierPrefill {
   nom: string;
@@ -32,6 +32,9 @@ interface DossierPrefill {
   categorieLabel: string | null;
   filiereId: string | null;
   filieres: { id: string; nom: string }[];
+  // What the team asked to correct.
+  motif: string | null;
+  comments: { id: string; text: string }[];
 }
 
 async function validateCorrectionToken(
@@ -47,6 +50,13 @@ async function validateCorrectionToken(
       reference: true,
       stage: true,
       correctionTokenExpiresAt: true,
+      correctionRequestedAt: true,
+      motifRejet: true,
+      comments: {
+        where: { type: 'public' },
+        orderBy: { createdAt: 'asc' },
+        select: { id: true, text: true },
+      },
       nom: true,
       prenom: true,
       whatsapp: true,
@@ -69,6 +79,8 @@ async function validateCorrectionToken(
   ) {
     return { valid: false, reason: 'expired' };
   }
+  // Set when the link is created, cleared by the submission: one link, one use.
+  if (!dossier.correctionRequestedAt) return { valid: false, reason: 'already-submitted' };
   if (dossier.stage !== 1) return { valid: false, reason: 'wrong-stage' };
   const isDes = isDesCategorie(dossier.categorieId);
   return {
@@ -85,6 +97,8 @@ async function validateCorrectionToken(
       categorieLabel: dossier.categorie?.libelle ?? null,
       filiereId: dossier.filiereId,
       filieres: isDes ? [] : (dossier.categorie?.filieres ?? []),
+      motif: dossier.motifRejet,
+      comments: dossier.comments,
     },
   };
 }
@@ -107,11 +121,13 @@ export async function GET(
 const REASON_STATUS: Record<CorrectionTokenReason, number> = {
   invalid: 404,
   expired: 410,
+  'already-submitted': 409,
   'wrong-stage': 409,
 };
 const REASON_CODE: Record<CorrectionTokenReason, string> = {
   invalid: 'TOKEN_INVALID',
   expired: 'TOKEN_EXPIRED',
+  'already-submitted': 'TOKEN_ALREADY_SUBMITTED',
   'wrong-stage': 'TOKEN_WRONG_STAGE',
 };
 

@@ -14,6 +14,7 @@ import { CountryPhoneInput } from '@/components/forms/CountryPhoneInput';
 import { DatePicker } from '@/components/forms/DatePicker';
 import { UploadHint } from '@/components/forms/UploadHint';
 import { detectDefaultCountry } from '@/lib/countries';
+import { isValidBirthDate, isValidGraduationYear } from '@/lib/form-dates';
 import { DOCTORAT, secondDiplomaTitle } from '@/lib/diploma-requirements';
 
 type ViewState = 'loading' | 'ready' | 'submitted' | AuthTokenState;
@@ -221,6 +222,20 @@ export function AuthDiplomeForm({ token }: { token: string }) {
       setErrorFields(missing);
       setSubmitError(
         'Merci de renseigner tous les champs et de joindre les documents requis (en rouge ci-dessus).',
+      );
+      return;
+    }
+
+    const wrong = new Set<string>();
+    if (!isValidBirthDate(personal.naissance)) wrong.add('personal.naissance');
+    if (!isValidGraduationYear(bac.annee)) wrong.add('bac.annee');
+    if (secondDiploma && !isValidGraduationYear(doctorat.annee)) wrong.add('doctorat.annee');
+    if (wrong.size > 0) {
+      setErrorFields(wrong);
+      setSubmitError(
+        wrong.has('personal.naissance')
+          ? 'Vérifiez votre date de naissance (JJ/MM/AAAA) et les années d’obtention (4 chiffres).'
+          : 'L’année d’obtention doit comporter 4 chiffres et ne pas être dans le futur (en rouge ci-dessus).',
       );
       return;
     }
@@ -465,6 +480,8 @@ export function AuthDiplomeForm({ token }: { token: string }) {
               <input
                 className={hasErr('bac.annee') ? 'err' : undefined}
                 placeholder="2016"
+                inputMode="numeric"
+                maxLength={4}
                 {...institutionField('bac', 'annee')}
               />
             </div>
@@ -514,6 +531,8 @@ export function AuthDiplomeForm({ token }: { token: string }) {
                   <input
                     className={hasErr('doctorat.annee') ? 'err' : undefined}
                     placeholder="2023"
+                    inputMode="numeric"
+                    maxLength={4}
                     {...institutionField('doctorat', 'annee')}
                   />
                 </div>

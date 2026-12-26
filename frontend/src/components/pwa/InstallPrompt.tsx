@@ -58,6 +58,7 @@ export function InstallPrompt() {
   const [modalOpen, setModalOpen] = useState(false);
   const [isIOS, setIsIOS] = useState(false);
   const [isIPad, setIsIPad] = useState(false);
+  const [overHero, setOverHero] = useState(false);
 
   useEffect(() => {
     setStandalone(detectIsStandalone());
@@ -80,6 +81,23 @@ export function InstallPrompt() {
       window.removeEventListener('appinstalled', onAppInstalled);
     };
   }, []);
+
+  // On the home page the button waits until the hero illustration has scrolled
+  // away: it would sit on its "Preuve de dépôt" card.
+  useEffect(() => {
+    const hero = document.querySelector('.hero-visual');
+    if (!hero) {
+      setOverHero(false);
+      return;
+    }
+    setOverHero(true);
+    // 60px: the cards hang 52px below the illustration's own box.
+    const observer = new IntersectionObserver(([e]) => setOverHero(Boolean(e?.isIntersecting)), {
+      rootMargin: '60px 0px 0px 0px',
+    });
+    observer.observe(hero);
+    return () => observer.disconnect();
+  }, [pathname]);
 
   const platform: Platform = isIOS ? 'ios' : deferredPrompt ? 'chromium' : 'none';
   const showButton =
@@ -104,7 +122,7 @@ export function InstallPrompt() {
 
   return (
     <>
-      <div className="pwa-fab">
+      <div className={`pwa-fab${overHero ? ' over-hero' : ''}`}>
         <button type="button" className="pwa-fab-btn" onClick={() => setModalOpen(true)}>
           <img src="/logo/mark.svg" alt="" width={18} height={18} />
           Installer l&rsquo;app

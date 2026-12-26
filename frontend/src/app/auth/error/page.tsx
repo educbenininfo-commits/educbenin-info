@@ -45,7 +45,7 @@ function AuthErrorBody() {
       {code && <p className="font-mono text-xs text-gray-400">code: {code}</p>}
       <div className="flex flex-col gap-2">
         <Link
-          href="/login"
+          href="/connexion"
           className="rounded-md bg-black px-5 py-2.5 text-center text-sm font-medium text-white hover:bg-gray-800"
         >
           Retour à la connexion

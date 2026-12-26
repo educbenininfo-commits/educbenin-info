@@ -14,6 +14,7 @@ import { notifyAdmins } from '@/lib/server/push/send';
 import { log } from '@/lib/server/observability/log';
 import { DOSSIER_AUTH_SUBMITTED } from '@/lib/notification-types';
 import type { AuthForm } from '@/lib/dossiers-data';
+import { isValidBirthDate, isValidGraduationYear } from '@/lib/form-dates';
 import { DOCTORAT, secondDiplomaFor } from '@/lib/diploma-requirements';
 
 export type AuthTokenReason = 'invalid' | 'expired' | 'already-submitted' | 'wrong-stage';
@@ -98,7 +99,10 @@ const REASON_CODE: Record<AuthTokenReason, string> = {
 const InstitutionFields = z.object({
   institution: z.string().trim().min(1),
   email: zEmail,
-  annee: z.string().trim().min(1),
+  annee: z
+    .string()
+    .trim()
+    .refine((v) => isValidGraduationYear(v)),
   pays: z.string().trim().min(1), // ISO2 country code, see lib/countries.ts
   adresse: z.string().trim().min(1),
 });
@@ -106,7 +110,10 @@ const InstitutionFields = z.object({
 const Fields = z.object({
   nom: z.string().trim().min(1),
   prenom: z.string().trim().min(1),
-  naissance: z.string().trim().min(1),
+  naissance: z
+    .string()
+    .trim()
+    .refine((v) => isValidBirthDate(v)),
   lieuNaissance: z.string().trim().min(1),
   nationalite: z.string().trim().min(1), // ISO2 country code
   adresse: z.string().trim().min(1),

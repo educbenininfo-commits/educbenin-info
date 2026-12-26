@@ -17,7 +17,7 @@ import { getMaintenanceEnabled } from '@/lib/server/maintenance';
 // The (15-min) access cookie can expire while a (7-day) refresh cookie is
 // still valid — typically when a tab sat unfocused or the laptop slept. The
 // (authed) layout calling /api/auth/me would 401 and the user would be kicked
-// to /login. This middleware catches that case BEFORE the page renders and
+// to the login page. This middleware catches that case BEFORE the page renders and
 // bounces the request through /api/auth/refresh-and-return, which mints fresh
 // cookies and 302s back to the original URL — invisible to the user.
 //
@@ -38,7 +38,7 @@ function isMaintenanceExempt(pathname: string): boolean {
 const COOKIE_PREFIX = process.env.COOKIE_PREFIX || 'app';
 const ACCESS_COOKIE = `${COOKIE_PREFIX}-token`;
 const REFRESH_COOKIE = `${COOKIE_PREFIX}-refresh`;
-const LOGIN_PATH = process.env.AUTH_LOGIN_PATH || '/login';
+const LOGIN_PATH = process.env.AUTH_LOGIN_PATH || '/connexion';
 
 const AUTHED_PREFIXES = (process.env.AUTH_PROTECTED_PREFIXES || '')
   .split(',')

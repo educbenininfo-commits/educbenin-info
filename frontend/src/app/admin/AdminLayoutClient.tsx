@@ -16,6 +16,8 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useRouter, usePathname, useSearchParams } from 'next/navigation';
 import { api, ApiError } from '@/lib/api';
+import { isScreenAllowed } from '@/lib/backoffice-nav';
+import { gateRefusal } from '@/lib/login-messages';
 import { BackofficeSidebar } from '@/components/backoffice/BackofficeSidebar';
 import { BackofficeBottomNav } from '@/components/backoffice/BackofficeBottomNav';
 import { BackofficeAdminProvider, type BackofficeAdmin } from '@/contexts/BackofficeAdminContext';
@@ -128,7 +130,8 @@ export function AdminLayoutClient({ children }: { children: ReactNode }) {
           const refused = err instanceof ApiError && (err.status === 401 || err.status === 403);
           if (refused || !cachedAdmin) {
             clearOffline();
-            router.replace('/connexion');
+            const reason = gateRefusal(err);
+            router.replace(reason ? `/connexion?raison=${reason}` : '/connexion');
           }
         }
       } finally {
@@ -220,7 +223,19 @@ export function AdminLayoutClient({ children }: { children: ReactNode }) {
               </button>
             </div>
           </header>
-          <div className="bo-content">{children}</div>
+          <div className="bo-content">
+            {isScreenAllowed(admin, pathname) ? (
+              children
+            ) : (
+              <div className="panel">
+                <h3>Accès refusé</h3>
+                <div className="sub" style={{ marginBottom: 0 }}>
+                  Votre compte n&rsquo;a pas accès à cet écran. Un super administrateur peut vous
+                  l&rsquo;ouvrir depuis « Comptes admin &amp; rôles ».
+                </div>
+              </div>
+            )}
+          </div>
         </div>
       </div>
     </BackofficeAdminProvider>

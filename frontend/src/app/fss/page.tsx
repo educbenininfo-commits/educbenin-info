@@ -16,6 +16,7 @@ import { SimpleHero } from '@/components/public/SimpleHero';
 import { HeroPanel } from '@/components/public/HeroPanel';
 import { BellRing, GraduationCap, School, Stethoscope } from 'lucide-react';
 import { HowItWorksSection } from '@/components/public/HowItWorksSection';
+import { countLabel } from '@/lib/count-label';
 import { FiliereCardGrid } from '@/components/public/FiliereCardGrid';
 import {
   CATEGORIE_FSS_MEDECINE_PHARMACIE_ID,
@@ -41,6 +42,9 @@ export default async function EcoleFssPage() {
   const licence = ecole.categories.find((c) => c.id === CATEGORIE_FSS_LICENCE_ID);
   const des = ecole.categories.find((c) => c.id === CATEGORIE_FSS_DES_ID);
   const master = ecole.categories.find((c) => c.id === CATEGORIE_FSS_MASTER_ID);
+
+  // Counts the cards below, not every category of the school.
+  const shown = [medecinePharmacie, licence, des, master].filter(Boolean).length;
 
   return (
     <div className="prod">
@@ -89,7 +93,7 @@ export default async function EcoleFssPage() {
 
       <div className="section-bleed">
         <div className="section pw">
-          <h2>Quatre catégories de candidats à la FSS</h2>
+          <h2>{countLabel(shown, 'catégorie', 'catégories', true)} de candidats à la FSS</h2>
           <p className="sub">
             Choisissez la catégorie qui correspond à votre situation. Médecine &amp; Pharmacie,
             Licence et Master : admission sur dépôt de dossier. Probatoire D.E.S. : composition
@@ -117,7 +121,7 @@ export default async function EcoleFssPage() {
       {des && (
         <div className="section-bleed">
           <div className="section pw">
-            <h2>27 spécialités du D.E.S. — année 2026-2027</h2>
+            <h2>{countLabel(des.filieres.length, 'spécialité', 'spécialités', true)} du D.E.S.</h2>
             <p className="sub">
               Date, heure et salle de composition de chaque spécialité, avec son groupe WhatsApp.
             </p>

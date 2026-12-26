@@ -16,6 +16,7 @@ import { HowItWorksSection } from '@/components/public/HowItWorksSection';
 import { SuggestionForm } from '@/components/public/SuggestionForm';
 import { EducBeninLogo } from '@/components/theme/EducBeninLogo';
 import { ecoleSlug } from '@/lib/ecole-display';
+import { countLabel } from '@/lib/count-label';
 import { EcoleCard } from '@/components/public/EcoleCard';
 import { formatWhatsapp, whatsappLink } from '@/lib/contact-display';
 
@@ -120,7 +121,7 @@ export default async function Home() {
               </span>
               <span>
                 <strong>Dossier reçu</strong>
-                EB-202610-014 · D.E.S.
+                EB-102026-014 · D.E.S.
               </span>
             </div>
             <div className="float-card b">
@@ -166,8 +167,9 @@ export default async function Home() {
           <span className="section-kicker">Établissements accompagnés</span>
           <h2>Choisissez votre établissement</h2>
           <p className="sub">
-            Deux établissements accompagnés aujourd&rsquo;hui — d&rsquo;autres facultés et instituts
-            de l&rsquo;UAC viendront s&rsquo;y ajouter.
+            {countLabel(ecoles.length, 'établissement accompagné', 'établissements accompagnés')}{' '}
+            aujourd&rsquo;hui — d&rsquo;autres facultés et instituts de l&rsquo;UAC viendront
+            s&rsquo;y ajouter.
           </p>
 
           <div className="ecole-grid">

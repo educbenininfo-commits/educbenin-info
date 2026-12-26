@@ -1,6 +1,7 @@
 // frontend/src/lib/dossiers-public-api.ts
 import { API_URL } from './constants';
 import type { AuthForm } from './dossiers-data';
+import type { AuthStatus } from './tracking-steps';
 
 export class DossierApiError extends Error {
   readonly status: number;
@@ -63,6 +64,8 @@ export interface LookupResult {
   motifRejet: string | null;
   ficheUploaded: boolean;
   recepisseUrl: string | null;
+  ecoleNom: string | null;
+  authStatus: AuthStatus;
   comments: PublicComment[];
 }
 
@@ -104,11 +107,13 @@ export interface CorrectionPrefill {
   categorieLabel: string | null;
   filiereId: string | null;
   filieres: { id: string; nom: string }[];
+  motif: string | null;
+  comments: { id: string; text: string }[];
 }
 
 export type CorrectionTokenState =
   | { valid: true; reference: string; prefill: CorrectionPrefill }
-  | { valid: false; reason: 'invalid' | 'expired' | 'wrong-stage' };
+  | { valid: false; reason: 'invalid' | 'expired' | 'already-submitted' | 'wrong-stage' };
 
 export async function fetchCorrectionState(token: string): Promise<CorrectionTokenState> {
   const res = await fetch(`${API_URL}/api/dossiers/correction/${encodeURIComponent(token)}`);

@@ -7,12 +7,27 @@ import { prisma } from '@/lib/server/prisma';
 import { redis } from '@/lib/server/redis';
 import { createEmailLimiter } from '@/lib/server/middleware/rate-limit-by-email';
 import { makeRequestContext, withRequestContext } from '@/lib/server/observability/request-context';
+import { normalizeReference } from '@/lib/dossier-reference';
+import { isNationalCandidate } from '@/lib/dossiers-data';
+import type { AuthStatus } from '@/lib/tracking-steps';
 import { signedUrl } from '@/lib/server/upload/supabase-storage-client';
 
 const Query = z.object({
-  reference: z.string().trim().min(1),
+  reference: z.string().transform(normalizeReference).pipe(z.string().min(1)),
   whatsapp: z.string().trim().min(1),
 });
+
+function authStatusOf(d: {
+  stage: number;
+  nationalite: string | null;
+  authSentAt: Date | null;
+  authSubmittedAt: Date | null;
+}): AuthStatus {
+  // Same rule as nextStageFor: a national dossier goes from stage 1 to 3.
+  if (isNationalCandidate(d.nationalite) && d.stage !== 2) return 'skipped';
+  if (d.authSubmittedAt) return 'submitted';
+  return d.authSentAt ? 'sent' : 'todo';
+}
 
 const limiter = createEmailLimiter(redis ? { redis } : {}, {
   bucket: 'dossiers:lookup',
@@ -49,6 +64,10 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
         ficheUploaded: true,
         recepisseUploaded: true,
         recepisseUrl: true,
+        nationalite: true,
+        authSentAt: true,
+        authSubmittedAt: true,
+        ecole: { select: { nom: true } },
         comments: {
           where: { type: 'public' },
           orderBy: { createdAt: 'asc' },
@@ -74,6 +93,8 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
       motifRejet: dossier.stage === 0 ? dossier.motifRejet : null,
       ficheUploaded: dossier.ficheUploaded,
       recepisseUrl,
+      ecoleNom: dossier.ecole?.nom ?? null,
+      authStatus: authStatusOf(dossier),
       comments: dossier.comments.map((c) => ({
         id: c.id,
         text: c.text,

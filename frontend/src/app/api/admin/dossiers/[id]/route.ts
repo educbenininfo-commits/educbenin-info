@@ -98,7 +98,10 @@ export async function PATCH(
     const effectiveSupplement =
       montantSupplement !== undefined ? montantSupplement : current.montantSupplement;
     const ceiling = effectiveMontant + (effectiveSupplement ?? 0);
-    data.paye = Math.max(0, Math.min(paye, ceiling));
+    if (paye < 0 || paye > ceiling) {
+      return NextResponse.json({ error: 'PAYMENT_OUT_OF_RANGE', max: ceiling }, { status: 400 });
+    }
+    data.paye = paye;
   }
 
   // `include: comments` keeps the response's `dossier` shape identical to

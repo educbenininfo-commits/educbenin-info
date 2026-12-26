@@ -124,12 +124,12 @@ export function useAuth(): AuthContextValue {
  *     return <div>Hello {user.email}</div>;
  *   }
  *
- * Default redirect target is `/login`; override via the `redirectTo` arg.
+ * Default redirect target is `/connexion`; override via the `redirectTo` arg.
  * Returns `null` while loading OR while the redirect is in flight, so the
  * UI can render a stub. Use the `loading` field of useAuth() if you want
  * to render a spinner explicitly.
  */
-export function useUser(redirectTo: string = '/login'): User | null {
+export function useUser(redirectTo: string = '/connexion'): User | null {
   const { user, loading } = useAuth();
   const router = useRouter();
 

@@ -121,7 +121,7 @@ function makePatchReq(id: string, body: unknown): NextRequest {
 }
 
 describe('PATCH /api/admin/dossiers/[id]', () => {
-  it('updates paye and moyen, clamping paye to montant when montant is unchanged', async () => {
+  it('updates paye and moyen', async () => {
     prismaMock.dossier.findUnique.mockResolvedValueOnce({
       id: 'd1',
       montant: 50000,
@@ -130,7 +130,7 @@ describe('PATCH /api/admin/dossiers/[id]', () => {
     prismaMock.dossier.update.mockResolvedValueOnce({ id: 'd1', paye: 50000 } as never);
 
     const res = await PATCH(
-      makePatchReq('d1', { paye: 999999, moyen: 'Mobile Money' }),
+      makePatchReq('d1', { paye: 50000, moyen: 'Mobile Money' }),
       paramsOf('d1'),
     );
 
@@ -150,7 +150,7 @@ describe('PATCH /api/admin/dossiers/[id]', () => {
     );
   });
 
-  it('clamps paye against montant + montantSupplement when both are set in the same request', async () => {
+  it('checks paye against montant + montantSupplement when both are set in the same request', async () => {
     prismaMock.dossier.findUnique.mockResolvedValueOnce({
       id: 'd1',
       montant: 50000,
@@ -170,21 +170,18 @@ describe('PATCH /api/admin/dossiers/[id]', () => {
     });
   });
 
-  it('clamps a negative paye to 0', async () => {
+  it.each([-100, 999999])('refuses paye %d instead of changing it silently', async (paye) => {
     prismaMock.dossier.findUnique.mockResolvedValueOnce({
       id: 'd1',
       montant: 50000,
       montantSupplement: null,
     } as never);
-    prismaMock.dossier.update.mockResolvedValueOnce({} as never);
 
-    await PATCH(makePatchReq('d1', { paye: -100 }), paramsOf('d1'));
+    const res = await PATCH(makePatchReq('d1', { paye }), paramsOf('d1'));
 
-    expect(prismaMock.dossier.update).toHaveBeenCalledWith({
-      where: { id: 'd1' },
-      data: { paye: 0 },
-      include: { comments: { orderBy: { createdAt: 'asc' } } },
-    });
+    expect(res.status).toBe(400);
+    expect(await res.json()).toMatchObject({ error: 'PAYMENT_OUT_OF_RANGE', max: 50000 });
+    expect(prismaMock.dossier.update).not.toHaveBeenCalled();
   });
 
   it('returns 404 DOSSIER_NOT_FOUND when the id does not exist', async () => {

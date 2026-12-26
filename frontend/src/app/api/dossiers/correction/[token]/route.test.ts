@@ -10,6 +10,9 @@ const dossier = (over: Record<string, unknown> = {}) => ({
   reference: 'EB-122026-012',
   stage: 1,
   correctionTokenExpiresAt: new Date(Date.now() + 60_000),
+  correctionRequestedAt: new Date(),
+  motifRejet: null,
+  comments: [],
   nom: 'A',
   prenom: 'B',
   whatsapp: '+2290197000006',
@@ -58,6 +61,37 @@ describe('/api/dossiers/correction/[token]', () => {
     const data = prismaMock.dossier.update.mock.calls[0]![0].data;
     expect(data).toMatchObject({ filiereId: 'fil-2', correctionRequestedAt: null });
     expect(data).not.toHaveProperty('specialtyCodes');
+  });
+
+  it('closes the link once the correction was sent', async () => {
+    const used = dossier({ correctionRequestedAt: null });
+    prismaMock.dossier.findUnique.mockResolvedValueOnce(used as never);
+    expect(await (await GET(new NextRequest('http://test/x'), ctx)).json()).toEqual({
+      valid: false,
+      reason: 'already-submitted',
+    });
+    prismaMock.dossier.findUnique.mockResolvedValueOnce(used as never);
+    const res = await POST(post({ filiereId: 'fil-2' }), ctx);
+    expect(res.status).toBe(409);
+    expect(prismaMock.dossier.update).not.toHaveBeenCalled();
+  });
+
+  it('GET recalls what has to be corrected, public comments only', async () => {
+    prismaMock.dossier.findUnique.mockResolvedValueOnce(
+      dossier({ motifRejet: 'Acte illisible', comments: [{ id: 'c1', text: 'Refaire' }] }) as never,
+    );
+    const body = await (await GET(new NextRequest('http://test/x'), ctx)).json();
+    expect(body.prefill).toMatchObject({
+      motif: 'Acte illisible',
+      comments: [{ id: 'c1', text: 'Refaire' }],
+    });
+    expect(prismaMock.dossier.findUnique).toHaveBeenCalledWith(
+      expect.objectContaining({
+        select: expect.objectContaining({
+          comments: expect.objectContaining({ where: { type: 'public' } }),
+        }),
+      }),
+    );
   });
 
   it('rejects a filière from another category', async () => {

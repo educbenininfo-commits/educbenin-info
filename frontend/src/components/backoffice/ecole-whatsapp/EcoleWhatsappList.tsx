@@ -10,6 +10,8 @@ import {
   type AdminEcole,
   type AdminFiliere,
 } from '@/lib/admin-ecole-whatsapp-api';
+import { linkError } from '@/lib/whatsapp-link';
+import { saveErrorMessage } from '@/lib/save-messages';
 import { ecoleBadgeClass } from '@/lib/ecole-display';
 import { ListGridToggle, type ViewMode } from '@/components/backoffice/ListGridToggle';
 import { AddEcoleModal } from './AddEcoleModal';
@@ -38,6 +40,14 @@ export function EcoleWhatsappList() {
   const [piecesDraft, setPiecesDraft] = useState('');
   const [piecesLegendDraft, setPiecesLegendDraft] = useState('');
   const [piecesSaving, setPiecesSaving] = useState(false);
+  const [editSaving, setEditSaving] = useState(false);
+  const [editError, setEditError] = useState<string | null>(null);
+  // Outcome shown under the panel that was just saved.
+  const [notice, setNotice] = useState<{
+    at: 'whatsapp' | 'pieces' | 'filieres';
+    ok: boolean;
+    text: string;
+  } | null>(null);
 
   async function loadEcoles() {
     setLoadingEcoles(true);
@@ -81,16 +91,24 @@ export function EcoleWhatsappList() {
 
   async function saveWhatsapp() {
     if (!currentEcole || !waDraft.trim()) return;
+    const invalid = linkError(waDraft);
+    if (invalid) return setNotice({ at: 'whatsapp', ok: false, text: invalid });
+    setNotice(null);
     setWaSaving(true);
     try {
       await updateEcoleWhatsapp(currentEcole.id, waDraft.trim());
       await loadEcoles();
+      setNotice({ at: 'whatsapp', ok: true, text: 'Lien enregistré.' });
+    } catch (err) {
+      setNotice({ at: 'whatsapp', ok: false, text: saveErrorMessage(err) });
     } finally {
       setWaSaving(false);
     }
   }
 
   function startEdit(f: AdminFiliere) {
+    setEditError(null);
+    setNotice(null);
     setEditingId(f.id);
     setEditDraft({
       nom: f.nom,
@@ -103,20 +121,32 @@ export function EcoleWhatsappList() {
 
   async function saveEdit(f: AdminFiliere) {
     if (!editDraft) return;
-    await updateFiliere(f.id, {
-      nom: editDraft.nom.trim(),
-      ...(f.typeAdmission === 'concours_ou_composition'
-        ? {
-            date: editDraft.date.trim() || null,
-            heure: editDraft.heure.trim() || null,
-            salle: editDraft.salle.trim() || null,
-          }
-        : {}),
-      lienWhatsapp: editDraft.lienWhatsapp.trim() || null,
-    });
-    setEditingId(null);
-    setEditDraft(null);
-    void loadFilieres();
+    if (!editDraft.nom.trim()) return setEditError('Indiquez le nom de la filière.');
+    const invalid = linkError(editDraft.lienWhatsapp);
+    if (invalid) return setEditError(invalid);
+    setEditError(null);
+    setEditSaving(true);
+    try {
+      await updateFiliere(f.id, {
+        nom: editDraft.nom.trim(),
+        ...(f.typeAdmission === 'concours_ou_composition'
+          ? {
+              date: editDraft.date.trim() || null,
+              heure: editDraft.heure.trim() || null,
+              salle: editDraft.salle.trim() || null,
+            }
+          : {}),
+        lienWhatsapp: editDraft.lienWhatsapp.trim() || null,
+      });
+      setEditingId(null);
+      setEditDraft(null);
+      setNotice({ at: 'filieres', ok: true, text: 'Filière enregistrée.' });
+      void loadFilieres();
+    } catch (err) {
+      setEditError(saveErrorMessage(err));
+    } finally {
+      setEditSaving(false);
+    }
   }
 
   const waLabel = currentEcole
@@ -143,6 +173,7 @@ export function EcoleWhatsappList() {
 
   async function savePieces() {
     if (!currentCategorie) return;
+    setNotice(null);
     setPiecesSaving(true);
     try {
       const pieces = piecesDraft
@@ -154,10 +185,25 @@ export function EcoleWhatsappList() {
         piecesLegend: piecesLegendDraft.trim() || null,
       });
       await loadEcoles();
+      setNotice({ at: 'pieces', ok: true, text: 'Pièces à fournir enregistrées.' });
+    } catch (err) {
+      setNotice({ at: 'pieces', ok: false, text: saveErrorMessage(err) });
     } finally {
       setPiecesSaving(false);
     }
   }
+
+  const noticeAt = (at: 'whatsapp' | 'pieces' | 'filieres') =>
+    notice?.at === at && (
+      <p
+        className={notice.ok ? 'hint' : 'err-msg'}
+        role={notice.ok ? 'status' : 'alert'}
+        style={{ marginTop: 10 }}
+      >
+        {notice.ok && '✓ '}
+        {notice.text}
+      </p>
+    );
 
   return (
     <>
@@ -175,7 +221,7 @@ export function EcoleWhatsappList() {
             École &amp; WhatsApp
           </h3>
           <div className="bo-sub" style={{ marginBottom: 0 }}>
-            Année scolaire 2026-2027
+            Liens WhatsApp, dates de composition et pièces à fournir, par école.
           </div>
         </div>
         <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
@@ -201,6 +247,7 @@ export function EcoleWhatsappList() {
                 onClick={() => {
                   setEcoleId(e.id);
                   setCategorieId('all');
+                  setNotice(null);
                 }}
               >
                 {e.nom}
@@ -256,6 +303,7 @@ export function EcoleWhatsappList() {
                   {waSaving ? 'Enregistrement…' : 'Enregistrer et propager'}
                 </button>
               </div>
+              {noticeAt('whatsapp')}
             </div>
           )}
 
@@ -294,8 +342,11 @@ export function EcoleWhatsappList() {
               >
                 {piecesSaving ? 'Enregistrement…' : 'Enregistrer les pièces à fournir'}
               </button>
+              {noticeAt('pieces')}
             </div>
           )}
+
+          {noticeAt('filieres')}
 
           {loadingFilieres ? (
             <p className="hint" style={{ marginTop: 16 }}>
@@ -457,6 +508,11 @@ export function EcoleWhatsappList() {
                   placeholder="https://chat.whatsapp.com/…"
                 />
               </div>
+              {editError && (
+                <p className="err-msg" role="alert">
+                  {editError}
+                </p>
+              )}
             </div>
             <div className="modal-foot">
               <button type="button" className="btn btn-outline" onClick={() => setEditingId(null)}>
@@ -465,12 +521,13 @@ export function EcoleWhatsappList() {
               <button
                 type="button"
                 className="btn btn-primary"
+                disabled={editSaving}
                 onClick={() => {
                   const f = filieres.find((f) => f.id === editingId);
                   if (f) void saveEdit(f);
                 }}
               >
-                Enregistrer
+                {editSaving ? 'Enregistrement…' : 'Enregistrer'}
               </button>
             </div>
           </div>
