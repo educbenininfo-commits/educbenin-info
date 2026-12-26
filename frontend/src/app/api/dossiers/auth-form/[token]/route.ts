@@ -14,13 +14,18 @@ import { notifyAdmins } from '@/lib/server/push/send';
 import { log } from '@/lib/server/observability/log';
 import { DOSSIER_AUTH_SUBMITTED } from '@/lib/notification-types';
 import type { AuthForm } from '@/lib/dossiers-data';
+import { DOCTORAT, secondDiplomaFor } from '@/lib/diploma-requirements';
 
 export type AuthTokenReason = 'invalid' | 'expired' | 'already-submitted' | 'wrong-stage';
 
-export async function validateAuthToken(
-  token: string,
-): Promise<
-  | { valid: true; id: string; reference: string; authFormData: AuthForm | null }
+export async function validateAuthToken(token: string): Promise<
+  | {
+      valid: true;
+      id: string;
+      reference: string;
+      authFormData: AuthForm | null;
+      secondDiploma: string | null;
+    }
   | { valid: false; reason: AuthTokenReason }
 > {
   const dossier = await prisma.dossier.findUnique({
@@ -32,6 +37,7 @@ export async function validateAuthToken(
       authTokenExpiresAt: true,
       authSubmittedAt: true,
       authFormData: true,
+      categorieId: true,
     },
   });
   if (!dossier) return { valid: false, reason: 'invalid' };
@@ -49,6 +55,7 @@ export async function validateAuthToken(
     id: dossier.id,
     reference: dossier.reference,
     authFormData: dossier.authFormData as AuthForm | null,
+    secondDiploma: secondDiplomaFor(dossier.categorieId),
   };
 }
 
@@ -68,6 +75,7 @@ export async function GET(
           valid: true as const,
           reference: result.reference,
           authFormData: result.authFormData,
+          secondDiploma: result.secondDiploma,
         }
       : result;
     return NextResponse.json(body);
@@ -107,7 +115,6 @@ const Fields = z.object({
   email: zEmail,
   tel: z.string().trim().min(1), // E.164
   bac: InstitutionFields,
-  doctorat: InstitutionFields,
   // "true"/"false" over multipart form fields — mirrors the existing
   // consent1..4 boolean-as-string pattern in /api/dossiers.
   diplomeNonFrancais: z.enum(['true', 'false']),
@@ -164,17 +171,23 @@ export async function POST(
         pays: form.get('bac.pays'),
         adresse: form.get('bac.adresse'),
       },
-      doctorat: {
-        institution: form.get('doctorat.institution'),
-        email: form.get('doctorat.email'),
-        annee: form.get('doctorat.annee'),
-        pays: form.get('doctorat.pays'),
-        adresse: form.get('doctorat.adresse'),
-      },
       diplomeNonFrancais: form.get('diplomeNonFrancais') ?? 'false',
     });
 
-    // Two required uploads (Bac, Doctorat) — reverted from the earlier
+    // The second diploma depends on the category (lib/diploma-requirements.ts);
+    // its fields and files keep the historical "doctorat" name on the wire.
+    const { secondDiploma } = check;
+    const second = secondDiploma
+      ? InstitutionFields.safeParse({
+          institution: form.get('doctorat.institution'),
+          email: form.get('doctorat.email'),
+          annee: form.get('doctorat.annee'),
+          pays: form.get('doctorat.pays'),
+          adresse: form.get('doctorat.adresse'),
+        })
+      : null;
+
+    // One upload per required diploma — reverted from the earlier
     // single-combined-PDF product decision back to per-diploma files, per
     // product request. Two more become required only when the candidate
     // flags their originals as non-French (diplomeNonFrancais=true).
@@ -186,7 +199,7 @@ export async function POST(
     if (
       !parsed.success ||
       !(documentsBac instanceof File) ||
-      !(documentsDoctorat instanceof File)
+      (second && (!second.success || !(documentsDoctorat instanceof File)))
     ) {
       return NextResponse.json(
         { error: 'VALIDATION_FAILED', message: 'Invalid request' },
@@ -196,7 +209,8 @@ export async function POST(
     const needsTranslation = parsed.data.diplomeNonFrancais === 'true';
     if (
       needsTranslation &&
-      (!(documentsBacTraduit instanceof File) || !(documentsDoctoratTraduit instanceof File))
+      (!(documentsBacTraduit instanceof File) ||
+        (second && !(documentsDoctoratTraduit instanceof File)))
     ) {
       return NextResponse.json(
         {
@@ -220,10 +234,12 @@ export async function POST(
         { status: uploadBac.error.status },
       );
     }
-    const uploadDoctorat = await uploadPublicFile(documentsDoctorat, `${basePath}-doctorat`, {
-      maxBytes: CANDIDATE_DOCUMENT_MAX_BYTES,
-    });
-    if (!uploadDoctorat.ok) {
+    const uploadDoctorat = second
+      ? await uploadPublicFile(documentsDoctorat as File, `${basePath}-doctorat`, {
+          maxBytes: CANDIDATE_DOCUMENT_MAX_BYTES,
+        })
+      : null;
+    if (uploadDoctorat && !uploadDoctorat.ok) {
       return NextResponse.json(
         { error: uploadDoctorat.error.code, message: 'File upload failed' },
         { status: uploadDoctorat.error.status },
@@ -244,12 +260,14 @@ export async function POST(
           { status: uploadBacTraduit.error.status },
         );
       }
-      uploadDoctoratTraduit = await uploadPublicFile(
-        documentsDoctoratTraduit as File,
-        `${basePath}-doctorat-traduit`,
-        { maxBytes: CANDIDATE_DOCUMENT_MAX_BYTES },
-      );
-      if (!uploadDoctoratTraduit.ok) {
+      if (second) {
+        uploadDoctoratTraduit = await uploadPublicFile(
+          documentsDoctoratTraduit as File,
+          `${basePath}-doctorat-traduit`,
+          { maxBytes: CANDIDATE_DOCUMENT_MAX_BYTES },
+        );
+      }
+      if (uploadDoctoratTraduit && !uploadDoctoratTraduit.ok) {
         return NextResponse.json(
           { error: uploadDoctoratTraduit.error.code, message: 'File upload failed' },
           { status: uploadDoctoratTraduit.error.status },
@@ -262,9 +280,14 @@ export async function POST(
       data: {
         // Overrides the string "true"/"false" the wire format uses with a
         // real boolean, so it round-trips correctly for prefill/display.
-        authFormData: { ...parsed.data, diplomeNonFrancais: needsTranslation },
+        authFormData: {
+          ...parsed.data,
+          ...(second?.success ? { doctorat: second.data } : {}),
+          ...(secondDiploma && secondDiploma !== DOCTORAT ? { diplome2: secondDiploma } : {}),
+          diplomeNonFrancais: needsTranslation,
+        },
         diplomaBacUrl: uploadBac.path,
-        diplomaDoctoratUrl: uploadDoctorat.path,
+        diplomaDoctoratUrl: uploadDoctorat?.ok ? uploadDoctorat.path : null,
         diplomaBacTranslatedUrl: uploadBacTraduit?.ok ? uploadBacTraduit.path : null,
         diplomaDoctoratTranslatedUrl: uploadDoctoratTraduit?.ok ? uploadDoctoratTraduit.path : null,
         authSubmittedAt: new Date(),

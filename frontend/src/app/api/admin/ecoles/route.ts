@@ -14,6 +14,7 @@ import { requireModulePermission } from '@/lib/server/middleware/require-module-
 import { enforceAdminRateLimit } from '@/lib/server/middleware/rate-limit-by-userid';
 import { prisma } from '@/lib/server/prisma';
 import { logAdminAction } from '@/lib/server/admin/audit';
+import { isEcoleSlugAvailable } from '@/lib/ecole-display';
 import { revalidatePublicContent } from '@/lib/server/public-cache';
 
 export async function GET(): Promise<NextResponse> {
@@ -69,6 +70,17 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   const parsed = CreateBody.safeParse(await req.json().catch(() => null));
   if (!parsed.success) {
     return NextResponse.json({ error: 'VALIDATION_FAILED' }, { status: 400 });
+  }
+
+  // The school's public page address comes from its name (lib/ecole-display.ts).
+  const existing = await prisma.ecole.findMany({ select: { nom: true } });
+  if (
+    !isEcoleSlugAvailable(
+      parsed.data.nom,
+      existing.map((e) => e.nom),
+    )
+  ) {
+    return NextResponse.json({ error: 'ECOLE_NAME_TAKEN' }, { status: 409 });
   }
 
   const ecole = await prisma.ecole.create({

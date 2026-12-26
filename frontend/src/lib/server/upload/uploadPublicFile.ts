@@ -46,6 +46,24 @@ export async function uploadPublicFile(
   storagePath: string,
   opts?: { maxBytes?: number },
 ): Promise<PublicUploadResult> {
+  const checked = await validatePublicFile(file, opts);
+  if (!checked.ok) return checked;
+  try {
+    const uploaded = await uploadBuffer(storagePath, checked.buf, file.type);
+    return { ok: true, path: uploaded.path, bytes: uploaded.bytes };
+  } catch {
+    return { ok: false, error: { code: 'UPLOAD_FAILED', status: 502 } };
+  }
+}
+
+/**
+ * The checks of `uploadPublicFile` without the upload — lets a route refuse
+ * a bad file BEFORE it creates the row the file belongs to.
+ */
+export async function validatePublicFile(
+  file: File,
+  opts?: { maxBytes?: number },
+): Promise<{ ok: true; buf: Buffer } | { ok: false; error: PublicUploadError }> {
   if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
     return { ok: false, error: { code: 'STORAGE_NOT_CONFIGURED', status: 503 } };
   }
@@ -70,10 +88,5 @@ export async function uploadPublicFile(
     return { ok: false, error: { code: 'MAGIC_BYTE_MISMATCH', status: 415 } };
   }
 
-  try {
-    const uploaded = await uploadBuffer(storagePath, buf, file.type);
-    return { ok: true, path: uploaded.path, bytes: uploaded.bytes };
-  } catch {
-    return { ok: false, error: { code: 'UPLOAD_FAILED', status: 502 } };
-  }
+  return { ok: true, buf };
 }

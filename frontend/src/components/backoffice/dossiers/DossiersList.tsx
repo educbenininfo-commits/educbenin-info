@@ -11,7 +11,7 @@ import {
   initials,
   pillClass,
   displayName,
-  specialtyLabel,
+  programmeLabel,
   formatElapsed,
   matchesDossierSearch,
   type DossierListItem,
@@ -29,10 +29,6 @@ interface DossiersResponse {
   counts: Record<string, number>;
   ecoles: { id: string; nom: string }[];
   ecoleCounts: Record<string, number>;
-}
-
-function subLabel(d: DossierListItem): string {
-  return d.specialtyCodes.length > 0 ? specialtyLabel(d.specialtyCodes) : d.categorieLabel;
 }
 
 export function DossiersList() {
@@ -200,7 +196,7 @@ export function DossiersList() {
                 <div>
                   <div className="name">{displayName(d.nom, d.prenom)}</div>
                   <div className="spec">
-                    {subLabel(d)} · {d.reference}
+                    {programmeLabel(d)} · {d.reference}
                   </div>
                 </div>
               </div>
@@ -230,7 +226,7 @@ export function DossiersList() {
             <div key={d.id} className="bo-card" onClick={() => setOpenId(d.id)}>
               <div className="bo-card-title">{displayName(d.nom, d.prenom)}</div>
               <div className="bo-card-row">
-                <span>{subLabel(d)}</span>
+                <span>{programmeLabel(d)}</span>
                 <span className="mono">{d.reference}</span>
               </div>
               <div className="bo-card-badges">

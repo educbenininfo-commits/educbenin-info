@@ -15,7 +15,8 @@ import { PublicBottomNav } from '@/components/public/PublicBottomNav';
 import { HowItWorksSection } from '@/components/public/HowItWorksSection';
 import { SuggestionForm } from '@/components/public/SuggestionForm';
 import { EducBeninLogo } from '@/components/theme/EducBeninLogo';
-import { ecoleSlug, ecoleBadge, ecoleDescription, ecoleHighlightPill } from '@/lib/ecole-display';
+import { ecoleSlug } from '@/lib/ecole-display';
+import { EcoleCard } from '@/components/public/EcoleCard';
 import { formatWhatsapp, whatsappLink } from '@/lib/contact-display';
 
 const HERO_TRACK: { label: string; state: 'done' | 'now' | 'next' }[] = [
@@ -171,18 +172,7 @@ export default async function Home() {
 
           <div className="ecole-grid">
             {ecoles.map((ecole) => (
-              <Link key={ecole.id} href={`/${ecoleSlug(ecole.nom)}`} className="ecole-card">
-                <div className="badge">{ecoleBadge(ecole.nom)}</div>
-                <h3>{ecole.description ?? ecole.nom}</h3>
-                <p>{ecoleDescription(ecole.nom, ecole.categories)}</p>
-                <div className="tags">
-                  <span className="pill neutral">{ecoleHighlightPill(ecole.categories)}</span>
-                  <span className="pill ok">Accompagnement disponible</span>
-                </div>
-                <span className="cta">
-                  Voir les filières {ecole.nom} <ArrowRight size={16} />
-                </span>
-              </Link>
+              <EcoleCard key={ecole.id} ecole={ecole} />
             ))}
           </div>
 

@@ -7,7 +7,7 @@ import { CalendarClock, FileQuestion, FolderX } from 'lucide-react';
 import { useApi, invalidateCache } from '@/lib/useApi';
 import {
   displayName,
-  specialtyLabel,
+  programmeLabel,
   matchesDossierSearch,
   type DossierListItem,
 } from '@/lib/dossiers-data';
@@ -20,10 +20,6 @@ import { DATE_RANGE_LABELS, inDateRange, type DateRangePreset } from '@/lib/date
 import { useBackofficeAdmin } from '@/contexts/BackofficeAdminContext';
 import { canOnModule } from '@/lib/backoffice-nav';
 import { DossierModal } from './DossierModal';
-
-function subLabel(d: DossierListItem): string {
-  return d.specialtyCodes.length > 0 ? specialtyLabel(d.specialtyCodes) : d.categorieLabel;
-}
 
 interface DossiersResponse {
   items: DossierListItem[];
@@ -165,7 +161,7 @@ export function RejectedDossiersList() {
                     <td>
                       {displayName(d.nom, d.prenom)} · {d.reference}
                     </td>
-                    <td>{subLabel(d)}</td>
+                    <td>{programmeLabel(d)}</td>
                     <td className="rej-reason">{d.motifRejet || '—'}</td>
                     <td className="mono">
                       {new Date(d.stageChangedAt).toLocaleDateString('fr-FR')}
@@ -191,7 +187,7 @@ export function RejectedDossiersList() {
             <div key={d.id} className="bo-card" onClick={() => setOpenId(d.id)}>
               <div className="bo-card-title">{displayName(d.nom, d.prenom)}</div>
               <div className="bo-card-row">
-                <span>{subLabel(d)}</span>
+                <span>{programmeLabel(d)}</span>
                 <span className="mono">{d.reference}</span>
               </div>
               <div className="bo-card-badges">

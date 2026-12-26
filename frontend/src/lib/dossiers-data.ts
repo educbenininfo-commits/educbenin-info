@@ -20,7 +20,10 @@ export type AuthForm = {
   email: string;
   tel: string; // E.164
   bac: { institution: string; email: string; annee: string; pays: string; adresse: string };
-  doctorat: { institution: string; email: string; annee: string; pays: string; adresse: string };
+  // Second diploma: Doctorat for D.E.S., another one (named in `diplome2`) or
+  // none for the other categories — see lib/diploma-requirements.ts.
+  doctorat?: { institution: string; email: string; annee: string; pays: string; adresse: string };
+  diplome2?: string;
   diplomeNonFrancais: boolean;
 };
 
@@ -60,6 +63,22 @@ export type DossierListItem = DossierCore & {
   ecoleNom: string;
   categorieId: string;
   categorieLabel: string; // Categorie.libelleCourt, falling back to libelle
+  filiereNom: string | null;
+};
+
+/** What the candidate applied for: specialties (D.E.S.), else filière, else category. */
+export function programmeLabel(
+  d: Pick<DossierListItem, 'specialtyCodes' | 'categorieLabel' | 'filiereNom'>,
+): string {
+  if (d.specialtyCodes.length > 0) return specialtyLabel(d.specialtyCodes);
+  return d.filiereNom ?? d.categorieLabel;
+}
+
+/** École / catégorie / filière of one dossier (detail endpoint only). */
+export type DossierProgramme = {
+  ecoleNom: string;
+  categorieLabel: string;
+  filiereLabel: string | null;
 };
 
 export type DossierDetail = DossierCore & {

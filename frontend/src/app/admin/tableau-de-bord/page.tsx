@@ -71,7 +71,7 @@ interface SummaryResponse {
 
 const KPI_DEFS: { key: string; l: string; icon: LucideIcon; chip: string }[] = [
   { key: '1', l: 'En cours de traitement', icon: FileSearch, chip: '' },
-  { key: '2', l: 'Authentification du diplôme', icon: BadgeCheck, chip: 'violet' },
+  { key: '2', l: 'Authentifi\u00ADcation du diplôme', icon: BadgeCheck, chip: 'violet' },
   { key: '3', l: 'Inscription en ligne', icon: FileClock, chip: 'warning' },
   { key: '4', l: 'Dépôt en cours', icon: Hourglass, chip: 'gold' },
   { key: '5', l: 'Déposés avec succès', icon: FileCheck2, chip: 'success' },

@@ -11,6 +11,7 @@ import {
   fetchCorrectionState,
   submitCorrection,
   DossierApiError,
+  type CorrectionPrefill,
   type CorrectionTokenState,
 } from '@/lib/dossiers-public-api';
 import { EducBeninLogo } from '@/components/theme/EducBeninLogo';
@@ -74,6 +75,11 @@ export function CorrectionForm({ token }: { token: string }) {
   const [whatsapp, setWhatsapp] = useState('');
   const [nationalite, setNationalite] = useState(detectDefaultCountry());
   const [selectedCodes, setSelectedCodes] = useState<string[]>([]);
+  const [programme, setProgramme] = useState<Pick<
+    CorrectionPrefill,
+    'isDes' | 'categorieLabel' | 'filieres'
+  > | null>(null);
+  const [filiereId, setFiliereId] = useState<string | null>(null);
   const [file, setFile] = useState<File | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -89,6 +95,8 @@ export function CorrectionForm({ token }: { token: string }) {
         setWhatsapp(result.prefill.whatsapp);
         if (result.prefill.nationalite) setNationalite(result.prefill.nationalite);
         setSelectedCodes(result.prefill.specialtyCodes);
+        setProgramme(result.prefill);
+        setFiliereId(result.prefill.filiereId);
         setView('ready');
       } else {
         setView(result);
@@ -106,8 +114,16 @@ export function CorrectionForm({ token }: { token: string }) {
   }
 
   async function handleSubmit() {
-    if (!nom.trim() || !prenom.trim() || !whatsapp.trim() || selectedCodes.length === 0) {
-      setSubmitError('Merci de renseigner tous les champs et de choisir au moins une spécialité.');
+    const isDes = programme?.isDes ?? true;
+    const choiceMissing = isDes
+      ? selectedCodes.length === 0
+      : (programme?.filieres.length ?? 0) > 0 && !filiereId;
+    if (!nom.trim() || !prenom.trim() || !whatsapp.trim() || choiceMissing) {
+      setSubmitError(
+        isDes
+          ? 'Merci de renseigner tous les champs et de choisir au moins une spécialité.'
+          : 'Merci de renseigner tous les champs et de choisir votre filière.',
+      );
       return;
     }
     setSubmitError(null);
@@ -118,7 +134,8 @@ export function CorrectionForm({ token }: { token: string }) {
       form.append('prenom', prenom.trim());
       form.append('whatsapp', whatsapp.trim());
       form.append('nationalite', nationalite);
-      for (const code of selectedCodes) form.append('specialtyCodes', code);
+      if (isDes) for (const code of selectedCodes) form.append('specialtyCodes', code);
+      else if (filiereId) form.append('filiereId', filiereId);
       if (file) form.append('pdf', file);
 
       await submitCorrection(token, form);
@@ -183,18 +200,32 @@ export function CorrectionForm({ token }: { token: string }) {
       <div className="section pw">
         <div className="doc-card">
           <div className="field">
-            <label>Spécialité(s)</label>
+            <label>
+              {programme?.isDes === false
+                ? `Filière${programme.categorieLabel ? ` — ${programme.categorieLabel}` : ''}`
+                : 'Spécialité(s)'}
+            </label>
           </div>
           <div className="chipwrap">
-            {SPECIALTIES.map((s) => (
-              <div
-                key={s.code}
-                className={`chip${selectedCodes.includes(s.code) ? ' sel' : ''}`}
-                onClick={() => toggleChip(s.code)}
-              >
-                {s.name}
-              </div>
-            ))}
+            {programme?.isDes === false
+              ? programme.filieres.map((f) => (
+                  <div
+                    key={f.id}
+                    className={`chip${filiereId === f.id ? ' sel' : ''}`}
+                    onClick={() => setFiliereId(f.id)}
+                  >
+                    {f.nom}
+                  </div>
+                ))
+              : SPECIALTIES.map((s) => (
+                  <div
+                    key={s.code}
+                    className={`chip${selectedCodes.includes(s.code) ? ' sel' : ''}`}
+                    onClick={() => toggleChip(s.code)}
+                  >
+                    {s.name}
+                  </div>
+                ))}
           </div>
 
           <div className="row2" style={{ marginTop: 16 }}>

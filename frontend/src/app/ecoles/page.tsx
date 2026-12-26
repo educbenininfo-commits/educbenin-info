@@ -14,7 +14,7 @@ import { PublicNav } from '@/components/public/PublicNav';
 import { PublicBottomNav } from '@/components/public/PublicBottomNav';
 import { DisclaimerBar } from '@/components/public/DisclaimerBar';
 import { PublicFooter } from '@/components/public/PublicFooter';
-import { ecoleSlug, ecoleBadge, ecoleDescription, ecoleHighlightPill } from '@/lib/ecole-display';
+import { EcoleCard } from '@/components/public/EcoleCard';
 
 export const metadata: Metadata = {
   title: 'Toutes les écoles et facultés accompagnées',
@@ -50,7 +50,7 @@ export default async function EcolesPage() {
           subtitle={`${ecoles.length} école(s) — UAC`}
           rows={ecoles.map((e) => ({
             label: e.description ?? e.nom,
-            sub: e.categories.map((c) => c.libelle).join(' · '),
+            sub: e.categories.map((c) => c.libelle).join(' · ') || 'Filières bientôt disponibles',
             icon: School,
           }))}
           floats={[
@@ -67,16 +67,7 @@ export default async function EcolesPage() {
       <div className="pw content-pad">
         <div className="ecole-grid">
           {ecoles.map((ecole) => (
-            <Link key={ecole.id} href={`/${ecoleSlug(ecole.nom)}`} className="ecole-card">
-              <div className="badge">{ecoleBadge(ecole.nom)}</div>
-              <h3>{ecole.description ?? ecole.nom}</h3>
-              <p>{ecoleDescription(ecole.nom, ecole.categories)}</p>
-              <div className="tags">
-                <span className="pill neutral">{ecoleHighlightPill(ecole.categories)}</span>
-                <span className="pill ok">Accompagnement disponible</span>
-              </div>
-              <span className="cta">Voir les filières {ecole.nom} →</span>
-            </Link>
+            <EcoleCard key={ecole.id} ecole={ecole} />
           ))}
         </div>
 

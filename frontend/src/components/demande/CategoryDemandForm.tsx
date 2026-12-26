@@ -4,18 +4,21 @@ import { useRef, useState } from 'react';
 import { isValidPhoneNumber } from 'libphonenumber-js';
 import { createDossier, DossierApiError } from '@/lib/dossiers-public-api';
 import { CountryPhoneInput } from '@/components/forms/CountryPhoneInput';
+import { CountrySelect } from '@/components/forms/CountrySelect';
 import { UploadHint } from '@/components/forms/UploadHint';
+import { detectDefaultCountry } from '@/lib/countries';
 
 // Generic "Faire ma demande" form for every Categorie added by the
 // multi-school extension (Licence/Master/Cycle I/Cycle II, …) — the
 // mechanically identical part of screens 06-09: single-filière selection
 // (skipped when there's only one option, e.g. INMeS Cycle I) → Nom/Prénom
-// /WhatsApp → PDF + 2 consent checkboxes (covering the 4 consents) → submit → confirmation panel.
+// /Nationalité/WhatsApp → PDF + 2 consent checkboxes (covering the 4 consents) → submit → confirmation panel.
 // Posts to the same POST /api/dossiers route as the legacy D.E.S. form
-// (components/accompagnement/DemandForm.tsx, untouched — its own
-// multi-specialty chip step and Nationalité field are specific to that
-// flow and NOT reproduced here per each 06-09 prompt's explicit field
-// list).
+// (components/accompagnement/DemandForm.tsx, whose multi-specialty
+// chip step is specific to that flow). Nationalité is asked here too, unlike
+// the 06-09 prompts' field list: it decides whether the dossier goes through
+// the diploma-authentication stage, so without it every Béninois candidate
+// of these categories was sent through a step that does not apply to them.
 //
 // Unlike the D.E.S. form, filière selection here is single-select (one
 // Dossier → one filiereId), per each reference screenshot's "une seule
@@ -79,6 +82,7 @@ export function CategoryDemandForm({
 
   const [nom, setNom] = useState('');
   const [prenom, setPrenom] = useState('');
+  const [nationalite, setNationalite] = useState(detectDefaultCountry());
   const [whatsapp, setWhatsapp] = useState('');
   const [infoErrors, setInfoErrors] = useState<InfoErrors>({});
 
@@ -140,6 +144,7 @@ export function CategoryDemandForm({
       const form = new FormData();
       form.append('nom', nom.trim());
       form.append('prenom', prenom.trim());
+      form.append('nationalite', nationalite);
       form.append('whatsapp', whatsapp.trim());
       form.append('categorieId', categorieId);
       form.append('filiereId', selectedFiliereId);
@@ -252,6 +257,10 @@ export function CategoryDemandForm({
               />
               {infoErrors.prenom && <span className="err-msg">{infoErrors.prenom}</span>}
             </div>
+          </div>
+          <div className="field">
+            <label>Nationalité</label>
+            <CountrySelect value={nationalite} onChange={setNationalite} />
           </div>
           <div className="field">
             <label>Numéro WhatsApp</label>

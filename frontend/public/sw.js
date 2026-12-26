@@ -3,11 +3,13 @@
 // 1. Instant launch of the installed app (and fast repeat visits): the
 //    app's static files (/_next/static, icons, logo) are kept on the device
 //    cache-first — they are content-hashed, so a cached copy is always
-//    correct — and every page already visited is served straight from the
-//    device, then refreshed in the background (stale-while-revalidate),
-//    like a native app opening on its last screen. API calls (/api/*), Next
-//    client-navigation data (RSC) and token / one-time pages are never
-//    cached here: live data is the app's job (lib/useApi.ts keeps its own
+//    correct. Back-office pages (/admin) already visited are served straight
+//    from the device, then refreshed in the background, like a native app
+//    opening on its last screen. Public pages come from the network first
+//    (prices, dates and forms must be current); the device copy is only used
+//    offline or when the network takes more than NETWORK_TIMEOUT_MS. API
+//    calls (/api/*), Next client-navigation data (RSC), the maintenance page
+//    and token / one-time pages are never cached here: live data is the app's job (lib/useApi.ts keeps its own
 //    device copy of back-office data, wiped on logout).
 // 2. Web Push: receive notifications and route clicks to the right page.
 //
@@ -16,10 +18,11 @@
 // CACHE_VERSION when this caching strategy changes: activation then drops
 // every older cache.
 
-const CACHE_VERSION = 'v1';
+const CACHE_VERSION = 'v2';
 const STATIC_CACHE = 'eb-static-' + CACHE_VERSION;
 const PAGE_CACHE = 'eb-pages-' + CACHE_VERSION;
 const STATIC_MAX_ENTRIES = 300;
+const NETWORK_TIMEOUT_MS = 4000;
 
 // Pages that carry a one-time token or are mid-auth: always from the network.
 const NO_CACHE_PAGES =
@@ -69,26 +72,33 @@ async function cacheFirst(request) {
   return res;
 }
 
-async function staleWhileRevalidate(event) {
+async function servePage(event, networkFirst) {
   const { request } = event;
   const key = request.url.split('?')[0];
   const cache = await caches.open(PAGE_CACHE);
   const hit = await cache.match(key);
   const network = fetch(request)
     .then(async (res) => {
-      // Only plain successful HTML is kept (no redirects, errors or opaque).
+      // Only plain successful HTML is kept (no redirects, errors, opaque
+      // responses, nor the maintenance page served under another address).
       const type = res.headers.get('content-type') || '';
-      if (res.ok && res.type === 'basic' && !res.redirected && type.includes('text/html')) {
+      if (
+        res.ok &&
+        res.type === 'basic' &&
+        !res.redirected &&
+        type.includes('text/html') &&
+        !res.headers.has('x-eb-maintenance')
+      ) {
         await cache.put(key, res.clone());
       }
       return res;
     })
     .catch(() => hit || Response.error());
-  if (hit) {
-    event.waitUntil(network);
-    return hit;
-  }
-  return network;
+  if (!hit) return network;
+  event.waitUntil(network);
+  if (!networkFirst) return hit;
+  const timeout = new Promise((resolve) => setTimeout(() => resolve(hit), NETWORK_TIMEOUT_MS));
+  return Promise.race([network, timeout]);
 }
 
 self.addEventListener('fetch', (event) => {
@@ -104,7 +114,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
   if (request.mode === 'navigate' && !NO_CACHE_PAGES.test(url.pathname)) {
-    event.respondWith(staleWhileRevalidate(event));
+    event.respondWith(servePage(event, !/^\/admin(\/|$)/.test(url.pathname)));
   }
 });
 

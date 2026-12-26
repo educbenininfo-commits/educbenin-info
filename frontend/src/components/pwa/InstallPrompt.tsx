@@ -14,6 +14,7 @@
 // promising something that can't work.
 
 import { useEffect, useState } from 'react';
+import { usePathname } from 'next/navigation';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -21,6 +22,11 @@ interface BeforeInstallPromptEvent extends Event {
 }
 
 type Platform = 'ios' | 'chromium' | 'none';
+
+// Only on screens without a form or action buttons it could cover; staff get
+// it on their dashboard. (globals.css also puts it in the page flow on phones
+// and hides it while a dialog is open.)
+const SHOWN_ON = new Set(['/', '/ecoles', '/accompagnement', '/admin/tableau-de-bord']);
 
 const DISMISS_KEY = 'eb-pwa-install-dismissed';
 
@@ -44,6 +50,7 @@ function detectIsStandalone(): boolean {
 }
 
 export function InstallPrompt() {
+  const pathname = usePathname();
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [dismissed, setDismissed] = useState(false);
   const [standalone, setStandalone] = useState(false);
@@ -75,7 +82,8 @@ export function InstallPrompt() {
   }, []);
 
   const platform: Platform = isIOS ? 'ios' : deferredPrompt ? 'chromium' : 'none';
-  const showButton = ready && !standalone && !dismissed && platform !== 'none';
+  const showButton =
+    ready && !standalone && !dismissed && platform !== 'none' && SHOWN_ON.has(pathname);
 
   function dismissForGood() {
     localStorage.setItem(DISMISS_KEY, '1');

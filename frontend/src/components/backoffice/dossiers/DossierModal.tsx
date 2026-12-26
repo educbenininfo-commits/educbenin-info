@@ -16,8 +16,11 @@ import {
   nextStageFor,
   prevStageFor,
   type DossierDetail,
+  type DossierProgramme,
 } from '@/lib/dossiers-data';
+import { secondDiplomaTitle } from '@/lib/diploma-requirements';
 import { findCountry } from '@/lib/countries';
+import { CountrySelect } from '@/components/forms/CountrySelect';
 import { CountryPhoneInput } from '@/components/forms/CountryPhoneInput';
 import { useBackofficeAdmin } from '@/contexts/BackofficeAdminContext';
 import { canOnModule } from '@/lib/backoffice-nav';
@@ -181,6 +184,7 @@ export function DossierModal({
   onChanged: () => void;
 }) {
   const [dossier, setDossier] = useState<DossierDetail | null>(null);
+  const [programme, setProgramme] = useState<DossierProgramme | null>(null);
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState<'pay' | 'pub' | 'int' | 'hist'>('pay');
   const [demandePreviewOpen, setDemandePreviewOpen] = useState(false);
@@ -213,6 +217,7 @@ export function DossierModal({
     try {
       const res = await fetchDossierDetail(id);
       setDossier(res.dossier);
+      setProgramme(res.programme);
       setPayeInput(String(res.dossier.paye));
     } finally {
       setLoading(false);
@@ -267,7 +272,9 @@ export function DossierModal({
   if (!canManage && recepisse.mode === 'add') recepisse.enabled = false;
   const canReject = canManage && dossier.stage >= 1 && dossier.stage <= 4;
   const canRestore = canManage && dossier.stage === 0;
-  const canAdvance = canManage && dossier.stage >= 1 && dossier.stage <= 4;
+  // Stage 5 announces the deposit to the candidate: the proof must be there.
+  const proofMissing = dossier.stage === 4 && !dossier.recepisseUploaded;
+  const canAdvance = canManage && dossier.stage >= 1 && dossier.stage <= 4 && !proofMissing;
   const canRetreat = canManage && dossier.stage >= 2 && dossier.stage <= 5;
   const canSendCorrection = canManage && (dossier.stage === 1 || dossier.stage === 2);
   const isPendingCandidate =
@@ -501,9 +508,11 @@ export function DossierModal({
 
   function downloadDemandePdf() {
     if (!dossier) return;
-    buildKvPdf('Informations de la demande', dossier.reference, demandeSections(dossier)).save(
-      `demande-${dossier.reference}.pdf`,
-    );
+    buildKvPdf(
+      'Informations de la demande',
+      dossier.reference,
+      demandeSections({ ...dossier, ...programme }),
+    ).save(`demande-${dossier.reference}.pdf`);
   }
 
   function downloadAuthPdf() {
@@ -705,6 +714,13 @@ export function DossierModal({
                   </div>
                 </div>
                 <div className="field">
+                  <label>Nationalité</label>
+                  <CountrySelect
+                    value={editDraft.nationalite}
+                    onChange={(v) => setEditDraft({ ...editDraft, nationalite: v })}
+                  />
+                </div>
+                <div className="field">
                   <label>WhatsApp</label>
                   <CountryPhoneInput
                     value={editDraft.whatsapp}
@@ -773,7 +789,11 @@ export function DossierModal({
                   ['Prénom(s)', dossier.prenom],
                   ['WhatsApp', dossier.whatsapp],
                   ['Nationalité', countryLabel(dossier.nationalite)],
-                  ['Spécialité(s)', specialtyLabel(dossier.specialtyCodes)],
+                  ['École', programme?.ecoleNom],
+                  ['Catégorie', programme?.categorieLabel],
+                  dossier.specialtyCodes.length > 0
+                    ? ['Spécialité(s)', specialtyLabel(dossier.specialtyCodes)]
+                    : ['Filière', programme?.filiereLabel ?? undefined],
                 ]}
               />
             </div>
@@ -855,27 +875,31 @@ export function DossierModal({
                       ['Adresse institution', dossier.authFormData.bac.adresse],
                     ]}
                   />
-                  <div
-                    className="hint"
-                    style={{
-                      margin: '12px 0 4px',
-                      fontWeight: 700,
-                      textTransform: 'uppercase',
-                      letterSpacing: '.04em',
-                      fontSize: 10.5,
-                    }}
-                  >
-                    Diplôme du Doctorat
-                  </div>
-                  <KvList
-                    pairs={[
-                      ['Institution', dossier.authFormData.doctorat.institution],
-                      ['E-mail institution', dossier.authFormData.doctorat.email],
-                      ["Année d'obtention", dossier.authFormData.doctorat.annee],
-                      ["Pays d'obtention", countryLabel(dossier.authFormData.doctorat.pays)],
-                      ['Adresse institution', dossier.authFormData.doctorat.adresse],
-                    ]}
-                  />
+                  {dossier.authFormData.doctorat && (
+                    <>
+                      <div
+                        className="hint"
+                        style={{
+                          margin: '12px 0 4px',
+                          fontWeight: 700,
+                          textTransform: 'uppercase',
+                          letterSpacing: '.04em',
+                          fontSize: 10.5,
+                        }}
+                      >
+                        {secondDiplomaTitle(dossier.authFormData.diplome2)}
+                      </div>
+                      <KvList
+                        pairs={[
+                          ['Institution', dossier.authFormData.doctorat.institution],
+                          ['E-mail institution', dossier.authFormData.doctorat.email],
+                          ["Année d'obtention", dossier.authFormData.doctorat.annee],
+                          ["Pays d'obtention", countryLabel(dossier.authFormData.doctorat.pays)],
+                          ['Adresse institution', dossier.authFormData.doctorat.adresse],
+                        ]}
+                      />
+                    </>
+                  )}
                   <div style={{ marginTop: 10, display: 'flex', gap: 10, flexWrap: 'wrap' }}>
                     {dossier.diplomaBacUrl && (
                       <a href={dossier.diplomaBacUrl} target="_blank" rel="noopener noreferrer">
@@ -888,7 +912,7 @@ export function DossierModal({
                         target="_blank"
                         rel="noopener noreferrer"
                       >
-                        📎 Diplôme Doctorat
+                        📎 Diplôme {dossier.authFormData.diplome2 ?? 'Doctorat'}
                       </a>
                     )}
                     {dossier.diplomaBacTranslatedUrl && (
@@ -906,7 +930,7 @@ export function DossierModal({
                         target="_blank"
                         rel="noopener noreferrer"
                       >
-                        📎 Traduction Doctorat
+                        📎 Traduction {dossier.authFormData.diplome2 ?? 'Doctorat'}
                       </a>
                     )}
                   </div>
@@ -1135,6 +1159,16 @@ export function DossierModal({
             )}
           </div>
 
+          {canManage && proofMissing && (
+            <p className="hint" style={{ marginTop: 14 }}>
+              Ajoutez la preuve de dépôt pour pouvoir passer ce dossier à « Déposé avec succès ».
+            </p>
+          )}
+          {confirm?.kind === 'avancer' && dossier.stage === 3 && !dossier.ficheUploaded && (
+            <p className="err-msg" style={{ marginTop: 14 }}>
+              Attention : le candidat n’a pas encore transmis sa fiche d’inscription.
+            </p>
+          )}
           {confirm && (
             <div className="confirm-inline show">
               {confirm.kind === 'avancer' && (
@@ -1266,7 +1300,9 @@ export function DossierModal({
                   ? 'Ce dossier est déjà finalisé.'
                   : dossier.stage === 0
                     ? 'Restaurez le dossier avant de le faire progresser.'
-                    : 'Fait passer le dossier à l’étape suivante.'
+                    : proofMissing
+                      ? 'Ajoutez d’abord la preuve de dépôt (scan FSS).'
+                      : 'Fait passer le dossier à l’étape suivante.'
               }
               onClick={() => canAdvance && setConfirm({ kind: 'avancer' })}
             >

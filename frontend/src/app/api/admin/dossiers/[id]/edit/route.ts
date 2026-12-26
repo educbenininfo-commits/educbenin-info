@@ -128,11 +128,13 @@ export async function PATCH(
         ...existing.bac,
         ...(definedOnly(authFormPatch.bac ?? {}) as Partial<AuthForm['bac']>),
       },
-      doctorat: {
-        ...existing.doctorat,
-        ...(definedOnly(authFormPatch.doctorat ?? {}) as Partial<AuthForm['doctorat']>),
-      },
     };
+    if (existing.doctorat) {
+      merged.doctorat = {
+        ...existing.doctorat,
+        ...(definedOnly(authFormPatch.doctorat ?? {}) as Partial<typeof existing.doctorat>),
+      };
+    }
     data.authFormData = merged as unknown as Prisma.InputJsonValue;
     before.authFormData = existing;
     after.authFormData = merged;

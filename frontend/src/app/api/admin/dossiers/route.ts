@@ -60,6 +60,7 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
         ecole: { select: { nom: true } },
         categorieId: true,
         categorie: { select: { libelle: true, libelleCourt: true } },
+        filiere: { select: { nom: true } },
       },
     }),
     // Stage counts — scoped to the selected école, so switching the top
@@ -113,6 +114,7 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
     ecoleNom: d.ecole.nom,
     categorieId: d.categorieId,
     categorieLabel: d.categorie.libelleCourt ?? d.categorie.libelle,
+    filiereNom: d.filiere?.nom ?? null,
   }));
 
   return NextResponse.json({ items: mappedItems, counts, ecoles, ecoleCounts });

@@ -20,11 +20,47 @@ export interface CategorieWithFiliereCount extends CategorieLike {
  * Routing slug for an Ecole — top-level path (e.g. /fss, /inmes), confirmed
  * by the 02-08 reference screenshots' browser chrome. Ecole has no
  * dedicated `slug` field (not part of the locked data-model spec), so the
- * short `nom` lowercased is the routing key. Revisit if a future school's
- * `nom` isn't URL-safe.
+ * short `nom`, made URL-safe, is the routing key ("École d'Économie" →
+ * "ecole-d-economie").
  */
 export function ecoleSlug(nom: string): string {
-  return nom.toLowerCase();
+  return nom
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
+// Top-level addresses already taken by the site itself (src/app/*).
+const RESERVED_SLUGS = new Set([
+  'accompagnement',
+  'admin',
+  'api',
+  'auth',
+  'authentification-diplome',
+  'cgu-cgv',
+  'confidentialite',
+  'connexion',
+  'contact',
+  'corriger-ma-demande',
+  'ecoles',
+  'icons',
+  'invitation',
+  'logo',
+  'maintenance',
+  'mentions-legales',
+  'non-affiliation',
+  'settings',
+  'suivre-mon-dossier',
+]);
+
+/** A new school needs its own page address: not empty, not taken. */
+export function isEcoleSlugAvailable(nom: string, existingNoms: string[]): boolean {
+  const slug = ecoleSlug(nom);
+  return (
+    slug !== '' && !RESERVED_SLUGS.has(slug) && !existingNoms.some((n) => ecoleSlug(n) === slug)
+  );
 }
 
 /** Badge abbreviation shown in a circular/rounded tile: "FSS" → "FSS", "INMeS" → "IN". */
@@ -39,6 +75,7 @@ export function ecoleBadge(nom: string): string {
  * wording: an earlier FSS override went stale when Master was added.
  */
 export function ecoleDescription(_nom: string, categories: CategorieLike[]): string {
+  if (categories.length === 0) return 'Filières bientôt disponibles.';
   return `${categories.map((c) => c.libelle).join(', ')}.`;
 }
 

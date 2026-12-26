@@ -45,6 +45,16 @@
   --shadow-card-hover: 0 10px 28px -12px rgba(15, 23, 42, 0.22);
   --shadow-float: 0 18px 40px -16px rgba(15, 23, 42, 0.28);
   --shadow-dropdown: 0 14px 32px rgba(15, 23, 42, 0.14);
+
+  /* Fills that carry white text: the validated light values in both themes
+     (the brighter dark-theme values are for text and borders, white on them
+     is unreadable). */
+  --prod-primary-fill: #1d4ed8;
+  --prod-primary-fill-hover: #1e40af;
+  --prod-primary-fill-dark: #1e3a8a;
+  --prod-gold-fill: #b45309;
+  --prod-success-fill: #059669;
+  --prod-primary-on-tint: var(--prod-primary);
 }
 
 /* Dark mode — three states: "Système" (default, no stored preference: follows
@@ -64,6 +74,7 @@
     --prod-border: #334155;
     --prod-primary: #3b82f6;
     --prod-primary-dark: #60a5fa;
+    --prod-primary-on-tint: #60a5fa;
     --prod-primary-tint: #172554;
     --prod-gold: #f59e0b;
     --prod-gold-tint: #451a03;
@@ -101,6 +112,7 @@
   --prod-border: #334155;
   --prod-primary: #3b82f6;
   --prod-primary-dark: #60a5fa;
+  --prod-primary-on-tint: #60a5fa;
   --prod-primary-tint: #172554;
   --prod-gold: #f59e0b;
   --prod-gold-tint: #451a03;
@@ -216,11 +228,22 @@ button {
   text-decoration: none;
   color: var(--prod-ink);
 }
+.eb-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+  font-family: var(--font-head), sans-serif;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--prod-ink);
+}
 .p-logo .mark {
   width: 30px;
   height: 30px;
   border-radius: 9px;
-  background: linear-gradient(155deg, var(--prod-primary), var(--prod-primary-dark));
+  background: linear-gradient(155deg, var(--prod-primary-fill), var(--prod-primary-fill-dark));
   color: #fff;
   display: flex;
   align-items: center;
@@ -282,7 +305,7 @@ button {
   gap: 4px;
 }
 .p-nav-dropdown-caret {
-  font-size: 9px;
+  font-size: 12px;
   color: var(--prod-ink-faint);
 }
 .p-nav-dropdown-panel {
@@ -316,7 +339,7 @@ button {
 .p-nav-dropdown-panel a:hover,
 .p-nav-dropdown-panel a:focus-visible {
   background: var(--prod-primary-tint);
-  color: var(--prod-primary);
+  color: var(--prod-primary-on-tint);
 }
 
 /* ---- buttons ---- */
@@ -346,12 +369,12 @@ button {
   transform: translateY(1px);
 }
 .btn-primary {
-  background: var(--prod-primary);
+  background: var(--prod-primary-fill);
   color: #fff;
   box-shadow: var(--shadow-xs);
 }
 .btn-primary:hover {
-  background: var(--prod-primary-hover);
+  background: var(--prod-primary-fill-hover);
   color: #fff;
   box-shadow: 0 8px 20px -8px rgba(29, 78, 216, 0.55);
 }
@@ -368,7 +391,7 @@ button {
 .btn-soft {
   background: var(--prod-primary-tint);
   border-color: var(--prod-primary-soft-border);
-  color: var(--prod-primary);
+  color: var(--prod-primary-on-tint);
 }
 .btn-soft:hover {
   border-color: var(--prod-primary);
@@ -441,7 +464,7 @@ button {
   border-radius: var(--radius-pill);
   background: var(--prod-primary-tint);
   border: 1px solid var(--prod-primary-soft-border);
-  color: var(--prod-primary);
+  color: var(--prod-primary-on-tint);
   font-family: var(--font-head), sans-serif;
   font-weight: 600;
   font-size: 13.5px;
@@ -462,7 +485,7 @@ button {
   justify-content: center;
   flex: none;
   background: var(--prod-primary-tint);
-  color: var(--prod-primary);
+  color: var(--prod-primary-on-tint);
   font-size: 15px;
 }
 .icon-chip svg {
@@ -630,9 +653,9 @@ button {
   height: 20px;
   padding: 0 6px;
   border-radius: 999px;
-  background: var(--prod-gold);
+  background: var(--prod-gold-fill);
   color: #fff;
-  font-size: 11px;
+  font-size: 12px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -641,10 +664,10 @@ button {
   border-radius: 14px;
   padding: 14px;
   color: #fff;
-  background: linear-gradient(150deg, var(--prod-primary), var(--prod-primary-dark));
+  background: linear-gradient(150deg, var(--prod-primary-fill), var(--prod-primary-fill-dark));
 }
 .phone-card .k {
-  font-size: 11px;
+  font-size: 12px;
   opacity: 0.8;
 }
 .phone-card .t {
@@ -683,7 +706,7 @@ button {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   background: var(--prod-surface-2);
   border: 1px solid var(--prod-border);
@@ -692,14 +715,14 @@ button {
   z-index: 1;
 }
 .phone-track .row.done .num {
-  background: var(--prod-success);
+  background: var(--prod-success-fill);
   border-color: var(--prod-success);
   color: #fff;
 }
 .phone-track .row.now .num {
   background: var(--prod-primary-tint);
   border: 2px solid var(--prod-primary);
-  color: var(--prod-primary);
+  color: var(--prod-primary-on-tint);
 }
 .phone-track .row.done .label {
   color: var(--prod-ink-faint);
@@ -710,7 +733,7 @@ button {
 .phone-cta {
   margin-top: 14px;
   border-radius: 12px;
-  background: var(--prod-gold);
+  background: var(--prod-gold-fill);
   color: #fff;
   text-align: center;
   font-family: var(--font-head), sans-serif;
@@ -750,6 +773,17 @@ button {
 .float-card.c {
   bottom: -14px;
   right: -6px;
+}
+/* Narrower columns: keep the cards off the title and off the phone's button. */
+@media (max-width: 1400px) {
+  .float-card.b {
+    top: auto;
+    bottom: -52px;
+    left: 0;
+  }
+  .float-card.c {
+    bottom: -52px;
+  }
 }
 
 /* Soft trust band under the hero */
@@ -858,7 +892,7 @@ button {
   height: 34px;
   border-radius: 50%;
   background: var(--prod-primary-tint);
-  color: var(--prod-primary);
+  color: var(--prod-primary-on-tint);
   font-family: var(--font-head), sans-serif;
   font-size: 14px;
   font-weight: 700;
@@ -971,7 +1005,11 @@ button {
   min-width: 0;
 }
 .footer-grid > div:first-child {
-  flex: 1.8 1 260px;
+  flex: 1.8 1 240px;
+}
+/* Contact: wide enough for the e-mail address on one line. */
+.footer-grid > div:last-child {
+  flex-basis: 200px;
 }
 .footer h6 {
   font-size: 15px;
@@ -988,6 +1026,9 @@ button {
   margin-bottom: 10px;
   text-decoration: none;
   transition: color 0.15s;
+}
+.footer a {
+  overflow-wrap: anywhere;
 }
 .footer a:hover {
   color: var(--prod-primary);
@@ -1022,7 +1063,7 @@ button {
   background: none;
   cursor: pointer;
   font-family: var(--font-head), sans-serif;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--prod-ink-faint);
   text-decoration: none;
@@ -1054,7 +1095,7 @@ button {
   height: 46px;
   margin-top: -26px;
   border-radius: 50%;
-  background: linear-gradient(155deg, var(--prod-primary), var(--prod-primary-dark));
+  background: linear-gradient(155deg, var(--prod-primary-fill), var(--prod-primary-fill-dark));
   color: #fff;
   font-size: 18px;
   box-shadow:
@@ -1121,7 +1162,7 @@ button {
 .p-moresheet a:hover,
 .p-moresheet button:hover {
   background: var(--prod-primary-tint);
-  color: var(--prod-primary);
+  color: var(--prod-primary-on-tint);
 }
 .p-moresheet .ic {
   width: 22px;
@@ -1151,7 +1192,7 @@ button {
   font-family: var(--font-head), sans-serif;
   font-size: 13px;
   font-weight: 600;
-  color: var(--prod-primary);
+  color: var(--prod-primary-on-tint);
 }
 .page-head h1 {
   font-size: clamp(30px, 3.6vw, 42px);
@@ -1242,7 +1283,7 @@ button {
   margin-top: 1px;
   border-radius: 50%;
   background: var(--prod-primary-tint);
-  color: var(--prod-primary);
+  color: var(--prod-primary-on-tint);
   font-family: var(--font-head), sans-serif;
   font-weight: 700;
   font-size: 12px;
@@ -1354,7 +1395,7 @@ button {
   border-color: var(--prod-primary-soft-border);
 }
 .chip.sel {
-  background: var(--prod-primary);
+  background: var(--prod-primary-fill);
   border-color: var(--prod-primary);
   color: #fff;
   font-weight: 600;
@@ -1392,13 +1433,13 @@ button {
   color: var(--prod-ink-faint);
 }
 .stepper .sp.on .c {
-  background: var(--prod-primary);
+  background: var(--prod-primary-fill);
   border-color: var(--prod-primary);
   color: #fff;
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--prod-primary) 16%, transparent);
 }
 .stepper .sp.done .c {
-  background: var(--prod-success);
+  background: var(--prod-success-fill);
   border-color: var(--prod-success);
   color: #fff;
 }
@@ -1437,7 +1478,7 @@ button {
 .dropzone:hover {
   border-color: var(--prod-primary);
   background: var(--prod-primary-tint);
-  color: var(--prod-primary);
+  color: var(--prod-primary-on-tint);
 }
 .dropzone.err {
   border-color: var(--prod-danger);
@@ -1520,7 +1561,7 @@ button {
   font-weight: 600;
 }
 .track-pick button.on {
-  background: var(--prod-primary);
+  background: var(--prod-primary-fill);
   border-color: var(--prod-primary);
   color: #fff;
 }
@@ -1593,7 +1634,7 @@ button {
 }
 .st.now {
   background: var(--prod-primary-tint);
-  color: var(--prod-primary);
+  color: var(--prod-primary-on-tint);
 }
 .st.next {
   background: var(--prod-surface-2);
@@ -1863,7 +1904,7 @@ button {
   border-radius: var(--radius-pill);
   background: var(--prod-primary-tint);
   border: 1px solid var(--prod-primary-soft-border);
-  color: var(--prod-primary);
+  color: var(--prod-primary-on-tint);
   font-family: var(--font-head), sans-serif;
   font-weight: 600;
   font-size: 13px;
@@ -2006,7 +2047,7 @@ button {
   border-radius: var(--radius-pill);
   background: var(--prod-primary-tint);
   border: 1px solid var(--prod-primary-soft-border);
-  color: var(--prod-primary);
+  color: var(--prod-primary-on-tint);
   font-family: var(--font-head), sans-serif;
   font-size: 13px;
   font-weight: 600;
@@ -2085,7 +2126,7 @@ button {
 .bo-item.on {
   background: var(--prod-primary-tint);
   border-color: var(--prod-primary-soft-border);
-  color: var(--prod-primary);
+  color: var(--prod-primary-on-tint);
   font-weight: 600;
 }
 .bo-item .ic {
@@ -2112,7 +2153,7 @@ button {
   min-width: 15px;
   height: 15px;
   padding: 0 4px;
-  font-size: 9px;
+  font-size: 11px;
   margin: 0;
 }
 .bo-side-foot {
@@ -2149,7 +2190,7 @@ button {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--prod-primary);
+  background: var(--prod-primary-fill);
   color: #fff;
 }
 .bo-foot-card .txt {
@@ -2189,7 +2230,7 @@ button {
   border-radius: 999px;
   background: var(--prod-danger);
   color: #fff;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   line-height: 1;
   margin-left: auto;
@@ -2201,7 +2242,7 @@ button {
   min-width: 15px;
   height: 15px;
   padding: 0 3px;
-  font-size: 9px;
+  font-size: 11px;
   margin-left: 0;
 }
 .bo-main {
@@ -2330,7 +2371,7 @@ input.bo-search:focus {
 .bo-user .avatar {
   width: 36px;
   height: 36px;
-  background: var(--prod-primary);
+  background: var(--prod-primary-fill);
   color: #fff;
   font-size: 12.5px;
 }
@@ -2484,7 +2525,11 @@ input.bo-search:focus {
   justify-content: space-between;
   gap: 10px;
 }
+.stat-card .top .icon-chip {
+  flex: none;
+}
 .stat-card .lbl {
+  min-width: 0;
   font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.07em;
@@ -2649,7 +2694,7 @@ input.bo-search:focus {
 }
 .pill.accent {
   background: var(--prod-primary-tint);
-  color: var(--prod-primary);
+  color: var(--prod-primary-on-tint);
 }
 
 /* ---- École cards (Toutes les écoles / Accueil) ---- */
@@ -2682,7 +2727,7 @@ input.bo-search:focus {
   width: 50px;
   height: 50px;
   border-radius: 14px;
-  background: linear-gradient(150deg, var(--prod-primary), var(--prod-primary-dark));
+  background: linear-gradient(150deg, var(--prod-primary-fill), var(--prod-primary-fill-dark));
   color: #fff;
   display: flex;
   align-items: center;
@@ -2765,10 +2810,10 @@ input.bo-search:focus {
   border-radius: var(--radius-pill);
   background: var(--prod-primary-tint);
   border: 1px solid var(--prod-primary-soft-border);
-  color: var(--prod-primary);
+  color: var(--prod-primary-on-tint);
 }
 .cat-card.featured .eyebrow-pill {
-  background: var(--prod-primary);
+  background: var(--prod-primary-fill);
   border-color: var(--prod-primary);
   color: #fff;
 }
@@ -2830,7 +2875,7 @@ input.bo-search:focus {
   border-radius: 999px;
 }
 .df-chip.on {
-  background: var(--prod-primary);
+  background: var(--prod-primary-fill);
   border-color: var(--prod-primary);
   color: #fff;
 }
@@ -2928,7 +2973,7 @@ input.bo-search:focus {
 }
 .lg-toggle button.on {
   background: var(--prod-primary-tint);
-  color: var(--prod-primary);
+  color: var(--prod-primary-on-tint);
 }
 
 /* ---- École badge — blue for FSS, slate-violet for INMeS; never green
@@ -3033,6 +3078,15 @@ table.dtable td {
   padding: 13px 16px;
   border-bottom: 1px solid var(--prod-border);
   vertical-align: middle;
+}
+/* The action button stays reachable when the table is wider than the screen. */
+table.dtable td:last-child:has(> .btn) {
+  position: sticky;
+  right: 0;
+  background: var(--prod-surface);
+}
+table.dtable tbody tr:hover td:last-child:has(> .btn) {
+  background: var(--prod-surface-2);
 }
 table.dtable tbody tr {
   transition: background 0.12s;
@@ -3513,7 +3567,7 @@ table.dtable tr:last-child td {
     font-size: 22px;
   }
   .stat-card .lbl {
-    font-size: 10.5px;
+    font-size: 11.5px;
   }
   .kpi-grid {
     grid-template-columns: 1fr 1fr;
@@ -3526,7 +3580,7 @@ table.dtable tr:last-child td {
     font-size: 22px !important;
   }
   .kpi .l {
-    font-size: 10.5px;
+    font-size: 11.5px;
   }
   .fin-kpi {
     grid-template-columns: 1fr;
@@ -3586,26 +3640,6 @@ table.dtable tr:last-child td {
   }
 }
 
-/* Theme-aware wordmark (components/theme/EducBeninLogo.tsx) — only one of
-   the two lockups is ever shown, keyed off [data-theme]/prefers-color-scheme. */
-.logo-dark-only {
-  display: none;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) .logo-light-only {
-    display: none;
-  }
-  :root:not([data-theme='light']) .logo-dark-only {
-    display: inline;
-  }
-}
-:root[data-theme='dark'] .logo-light-only {
-  display: none;
-}
-:root[data-theme='dark'] .logo-dark-only {
-  display: inline;
-}
-
 /* Light/Dark/System theme toggle (components/theme/ThemeToggle.tsx). */
 .theme-toggle {
   display: flex;
@@ -3630,12 +3664,18 @@ table.dtable tr:last-child td {
   align-items: center;
   justify-content: center;
 }
+@media (pointer: coarse) {
+  .theme-toggle button {
+    width: 40px;
+    height: 40px;
+  }
+}
 .theme-toggle button:hover {
   color: var(--prod-ink);
 }
 .theme-toggle button.on {
   background: var(--prod-primary-tint);
-  color: var(--prod-primary);
+  color: var(--prod-primary-on-tint);
 }
 
 /* PWA install prompt — floating dismissible button + instructional modal
@@ -3650,6 +3690,17 @@ table.dtable tr:last-child td {
   align-items: center;
   gap: 6px;
 }
+body:has(.overlay.show) .pwa-fab {
+  display: none;
+}
+/* Phone: in the page flow, below the content, so it never covers a button. */
+@media (max-width: 760px) {
+  .pwa-fab {
+    position: static;
+    justify-content: center;
+    padding: 14px 18px 110px;
+  }
+}
 .pwa-fab-btn {
   display: flex;
   align-items: center;
@@ -3657,7 +3708,7 @@ table.dtable tr:last-child td {
   padding: 11px 18px;
   border-radius: 999px;
   border: none;
-  background: var(--prod-primary);
+  background: var(--prod-primary-fill);
   color: #fff;
   font-family: var(--font-head), sans-serif;
   font-size: 14px;
@@ -3745,7 +3796,7 @@ table.dtable tr:last-child td {
   height: 32px;
   border-radius: 50%;
   background: var(--prod-primary-tint);
-  color: var(--prod-primary);
+  color: var(--prod-primary-on-tint);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -3886,7 +3937,7 @@ table.dtable tr:last-child td {
 }
 .phone-input-country .chev {
   margin-left: 2px;
-  font-size: 10px;
+  font-size: 12px;
   color: var(--prod-ink-faint);
 }
 .phone-input input {
@@ -4030,7 +4081,7 @@ table.dtable tr:last-child td {
 .choice-card.on {
   border-color: var(--prod-primary);
   background: var(--prod-primary-tint);
-  color: var(--prod-primary);
+  color: var(--prod-primary-on-tint);
 }
 @media (max-width: 760px) {
   .bo.nav-side .bo-bottomnav {
@@ -4211,7 +4262,7 @@ table.dtable tr:last-child td {
   place-items: center;
   background: var(--prod-primary-tint);
   border: 1px solid var(--prod-primary-soft-border);
-  color: var(--prod-primary);
+  color: var(--prod-primary-on-tint);
   font-family: var(--font-head);
   font-size: 22px;
   font-weight: 700;
@@ -4292,7 +4343,7 @@ table.dtable tr:last-child td {
 .stat-grid.kpi-6 {
   grid-template-columns: repeat(6, minmax(0, 1fr));
 }
-@media (max-width: 1180px) {
+@media (max-width: 1500px) {
   .stat-grid.kpi-6 {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
@@ -4655,7 +4706,7 @@ table.dtable tr:last-child td {
   display: grid;
   place-items: center;
   background: var(--prod-primary-tint);
-  color: var(--prod-primary);
+  color: var(--prod-primary-on-tint);
   font-family: var(--font-head), sans-serif;
   font-size: 14px;
   font-weight: 700;
@@ -4712,7 +4763,7 @@ table.dtable tr:last-child td {
 .perm-chip.manage {
   background: var(--prod-primary-tint);
   border-color: var(--prod-primary-soft-border);
-  color: var(--prod-primary);
+  color: var(--prod-primary-on-tint);
   font-weight: 600;
 }
 .member-actions {
@@ -4824,7 +4875,7 @@ table.dtable tr:last-child td {
   display: grid;
   place-items: center;
   border-radius: 12px;
-  background: var(--prod-primary);
+  background: var(--prod-primary-fill);
   color: #fff;
 }
 .hp-rows {
@@ -4849,7 +4900,7 @@ table.dtable tr:last-child td {
   place-items: center;
   border-radius: 9px;
   background: var(--prod-primary-tint);
-  color: var(--prod-primary);
+  color: var(--prod-primary-on-tint);
   font-family: var(--font-head), sans-serif;
   font-size: 13px;
   font-weight: 700;
@@ -4875,7 +4926,7 @@ table.dtable tr:last-child td {
   white-space: nowrap;
 }
 .hp-rows.steps .hp-row.done .hp-dot {
-  background: var(--prod-success);
+  background: var(--prod-success-fill);
   color: #fff;
 }
 .hp-rows.steps .hp-row.now {
@@ -4883,7 +4934,7 @@ table.dtable tr:last-child td {
   border-color: var(--prod-primary-soft-border);
 }
 .hp-rows.steps .hp-row.now .hp-dot {
-  background: var(--prod-primary);
+  background: var(--prod-primary-fill);
   color: #fff;
 }
 .hp-rows.steps .hp-row.next {
@@ -4901,7 +4952,7 @@ table.dtable tr:last-child td {
 }
 .hp-bubble.us {
   align-self: flex-end;
-  background: var(--prod-primary);
+  background: var(--prod-primary-fill);
   color: #fff;
   border-radius: 14px;
   border-bottom-right-radius: 4px;
@@ -4909,7 +4960,7 @@ table.dtable tr:last-child td {
 .hp-bubble small {
   display: block;
   margin-top: 4px;
-  font-size: 11px;
+  font-size: 12px;
   opacity: 0.75;
 }
 .hp-float {
@@ -4941,7 +4992,7 @@ table.dtable tr:last-child td {
   place-items: center;
   border-radius: 10px;
   background: var(--prod-primary-tint);
-  color: var(--prod-primary);
+  color: var(--prod-primary-on-tint);
 }
 .hp-float-ic.success {
   background: var(--prod-success-tint, var(--prod-surface-2));

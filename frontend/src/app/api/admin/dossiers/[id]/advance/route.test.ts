@@ -57,6 +57,7 @@ describe('POST /api/admin/dossiers/[id]/advance', () => {
       id: 'd1',
       reference: 'EB-202609-001',
       stage: from,
+      recepisseUploaded: true,
     } as never);
     prismaMock.dossier.update.mockResolvedValueOnce({ id: 'd1', stage: to } as never);
 
@@ -71,6 +72,19 @@ describe('POST /api/admin/dossiers/[id]/advance', () => {
       expect.anything(),
       expect.objectContaining({ action: 'dossier.advance', targetType: 'Dossier', targetId: 'd1' }),
     );
+  });
+
+  it('refuses "Déposé avec succès" while the proof of deposit is missing', async () => {
+    prismaMock.dossier.findUnique.mockResolvedValueOnce({
+      id: 'd1',
+      reference: 'EB-202609-001',
+      stage: 4,
+      recepisseUploaded: false,
+    } as never);
+    const res = await POST(makeReq('d1'), paramsOf('d1'));
+    expect(res.status).toBe(409);
+    expect((await res.json()).error).toBe('PROOF_REQUIRED');
+    expect(prismaMock.dossier.update).not.toHaveBeenCalled();
   });
 
   it.each([0, 5])('returns 409 WRONG_STAGE at stage %d', async (stage) => {

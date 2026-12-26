@@ -212,6 +212,7 @@ export function AdminLayoutClient({ children }: { children: ReactNode }) {
               <button
                 type="button"
                 className="btn btn-outline btn-sm bo-logout"
+                aria-label="Se déconnecter"
                 onClick={handleLogout}
               >
                 <LogOut size={15} />

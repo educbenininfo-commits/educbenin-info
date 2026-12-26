@@ -1,7 +1,12 @@
 // frontend/src/lib/dossiers-admin-api.ts
 import { api } from '@/lib/api';
 import { API_URL, COOKIE_PREFIX } from '@/lib/constants';
-import type { DossierDetail, DossierListItem, DossierComment } from './dossiers-data';
+import type {
+  DossierDetail,
+  DossierListItem,
+  DossierComment,
+  DossierProgramme,
+} from './dossiers-data';
 
 export async function fetchDossiers(
   stage: 'all' | 0 | 1 | 2 | 3 | 4 | 5,
@@ -15,7 +20,9 @@ export async function fetchDossiers(
   return api(`/api/admin/dossiers?stage=${stage}&ecoleId=${encodeURIComponent(ecoleId)}`);
 }
 
-export async function fetchDossierDetail(id: string): Promise<{ dossier: DossierDetail }> {
+export async function fetchDossierDetail(
+  id: string,
+): Promise<{ dossier: DossierDetail; programme: DossierProgramme }> {
   return api(`/api/admin/dossiers/${id}`);
 }
 

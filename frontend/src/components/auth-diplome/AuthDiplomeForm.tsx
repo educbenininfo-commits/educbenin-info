@@ -14,6 +14,7 @@ import { CountryPhoneInput } from '@/components/forms/CountryPhoneInput';
 import { DatePicker } from '@/components/forms/DatePicker';
 import { UploadHint } from '@/components/forms/UploadHint';
 import { detectDefaultCountry } from '@/lib/countries';
+import { DOCTORAT, secondDiplomaTitle } from '@/lib/diploma-requirements';
 
 type ViewState = 'loading' | 'ready' | 'submitted' | AuthTokenState;
 
@@ -113,6 +114,8 @@ function MessageScreen({ title, body }: { title: string; body: string }) {
 export function AuthDiplomeForm({ token }: { token: string }) {
   const [view, setView] = useState<ViewState>('loading');
   const [reference, setReference] = useState('');
+  // Diploma asked on top of the Bac — depends on the category, null = Bac only.
+  const [secondDiploma, setSecondDiploma] = useState<string | null>(DOCTORAT);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [errorFields, setErrorFields] = useState<Set<string>>(new Set());
@@ -150,6 +153,7 @@ export function AuthDiplomeForm({ token }: { token: string }) {
       if (cancelled) return;
       if (result.valid) {
         setReference(result.reference);
+        setSecondDiploma(result.secondDiploma);
         // Prefill on a resend-for-correction — the candidate's previous
         // answers are already on file, they only need to fix what's wrong.
         if (result.authFormData) {
@@ -167,7 +171,7 @@ export function AuthDiplomeForm({ token }: { token: string }) {
             tel: d.tel,
           });
           setBac(d.bac);
-          setDoctorat(d.doctorat);
+          if (d.doctorat) setDoctorat(d.doctorat);
           setDiplomeNonFrancais(d.diplomeNonFrancais);
         }
         setView('ready');
@@ -204,12 +208,14 @@ export function AuthDiplomeForm({ token }: { token: string }) {
     const missing = new Set<string>();
     for (const [k, v] of Object.entries(personal)) if (!v.trim()) missing.add(`personal.${k}`);
     for (const [k, v] of Object.entries(bac)) if (!v.trim()) missing.add(`bac.${k}`);
-    for (const [k, v] of Object.entries(doctorat)) if (!v.trim()) missing.add(`doctorat.${k}`);
     if (!documentsBac) missing.add('documentsBac');
-    if (!documentsDoctorat) missing.add('documentsDoctorat');
+    if (secondDiploma) {
+      for (const [k, v] of Object.entries(doctorat)) if (!v.trim()) missing.add(`doctorat.${k}`);
+      if (!documentsDoctorat) missing.add('documentsDoctorat');
+    }
     if (diplomeNonFrancais) {
       if (!documentsBacTraduit) missing.add('documentsBacTraduit');
-      if (!documentsDoctoratTraduit) missing.add('documentsDoctoratTraduit');
+      if (secondDiploma && !documentsDoctoratTraduit) missing.add('documentsDoctoratTraduit');
     }
     if (missing.size > 0) {
       setErrorFields(missing);
@@ -226,13 +232,15 @@ export function AuthDiplomeForm({ token }: { token: string }) {
       const form = new FormData();
       for (const [k, v] of Object.entries(personal)) form.append(k, v.trim());
       for (const [k, v] of Object.entries(bac)) form.append(`bac.${k}`, v.trim());
-      for (const [k, v] of Object.entries(doctorat)) form.append(`doctorat.${k}`, v.trim());
       form.append('diplomeNonFrancais', String(diplomeNonFrancais));
       form.append('documentsBac', documentsBac!);
-      form.append('documentsDoctorat', documentsDoctorat!);
+      if (secondDiploma) {
+        for (const [k, v] of Object.entries(doctorat)) form.append(`doctorat.${k}`, v.trim());
+        form.append('documentsDoctorat', documentsDoctorat!);
+      }
       if (diplomeNonFrancais) {
         form.append('documentsBacTraduit', documentsBacTraduit!);
-        form.append('documentsDoctoratTraduit', documentsDoctoratTraduit!);
+        if (secondDiploma) form.append('documentsDoctoratTraduit', documentsDoctoratTraduit!);
       }
 
       await submitAuthForm(token, form);
@@ -299,9 +307,10 @@ export function AuthDiplomeForm({ token }: { token: string }) {
         <div className="k">Formulaire d&rsquo;authentification</div>
         <h1>Authentification de vos diplômes</h1>
         <p>
-          Remplissez ce formulaire pour l&rsquo;authentification de votre diplôme du Baccalauréat et
-          de votre diplôme du Doctorat en Médecine, dans le cadre de votre dossier de probatoire
-          spécialité.
+          Remplissez ce formulaire pour l&rsquo;authentification de votre diplôme du Baccalauréat
+          {secondDiploma === DOCTORAT
+            ? ' et de votre diplôme du Doctorat en Médecine, dans le cadre de votre dossier de probatoire spécialité.'
+            : `${secondDiploma ? ` et de votre diplôme de ${secondDiploma}` : ''}, dans le cadre de votre dossier.`}
         </p>
       </div>
 
@@ -477,53 +486,56 @@ export function AuthDiplomeForm({ token }: { token: string }) {
             />
           </div>
 
-          <div className="section-lbl">Diplôme du Doctorat</div>
-          <div className="row2">
-            <div className="field">
-              <label>Institution étatique délivrant ce diplôme</label>
-              <input
-                className={hasErr('doctorat.institution') ? 'err' : undefined}
-                placeholder="Nom de l'institution"
-                {...institutionField('doctorat', 'institution')}
-              />
-            </div>
-            <div className="field">
-              <label>E-mail de l&rsquo;institution</label>
-              <input
-                type="email"
-                className={hasErr('doctorat.email') ? 'err' : undefined}
-                placeholder="contact@institution.bj"
-                {...institutionField('doctorat', 'email')}
-              />
-            </div>
-          </div>
-          <div className="row2">
-            <div className="field">
-              <label>Année d&rsquo;obtention</label>
-              <input
-                className={hasErr('doctorat.annee') ? 'err' : undefined}
-                placeholder="2023"
-                {...institutionField('doctorat', 'annee')}
-              />
-            </div>
-            <div className="field">
-              <label>Pays d&rsquo;obtention</label>
-              <CountrySelect
-                error={hasErr('doctorat.pays')}
-                value={doctorat.pays}
-                onChange={(v) => setDoctorat((p) => ({ ...p, pays: v }))}
-              />
-            </div>
-          </div>
-          <div className="field">
-            <label>Adresse de l&rsquo;institution</label>
-            <input
-              className={hasErr('doctorat.adresse') ? 'err' : undefined}
-              placeholder="Adresse précise"
-              {...institutionField('doctorat', 'adresse')}
-            />
-          </div>
-
+          {secondDiploma && (
+            <>
+              <div className="section-lbl">{secondDiplomaTitle(secondDiploma)}</div>
+              <div className="row2">
+                <div className="field">
+                  <label>Institution étatique délivrant ce diplôme</label>
+                  <input
+                    className={hasErr('doctorat.institution') ? 'err' : undefined}
+                    placeholder="Nom de l'institution"
+                    {...institutionField('doctorat', 'institution')}
+                  />
+                </div>
+                <div className="field">
+                  <label>E-mail de l&rsquo;institution</label>
+                  <input
+                    type="email"
+                    className={hasErr('doctorat.email') ? 'err' : undefined}
+                    placeholder="contact@institution.bj"
+                    {...institutionField('doctorat', 'email')}
+                  />
+                </div>
+              </div>
+              <div className="row2">
+                <div className="field">
+                  <label>Année d&rsquo;obtention</label>
+                  <input
+                    className={hasErr('doctorat.annee') ? 'err' : undefined}
+                    placeholder="2023"
+                    {...institutionField('doctorat', 'annee')}
+                  />
+                </div>
+                <div className="field">
+                  <label>Pays d&rsquo;obtention</label>
+                  <CountrySelect
+                    error={hasErr('doctorat.pays')}
+                    value={doctorat.pays}
+                    onChange={(v) => setDoctorat((p) => ({ ...p, pays: v }))}
+                  />
+                </div>
+              </div>
+              <div className="field">
+                <label>Adresse de l&rsquo;institution</label>
+                <input
+                  className={hasErr('doctorat.adresse') ? 'err' : undefined}
+                  placeholder="Adresse précise"
+                  {...institutionField('doctorat', 'adresse')}
+                />
+              </div>
+            </>
+          )}
           <div className="section-lbl">Documents à authentifier</div>
           <UploadHint maxMb={5} />
           <div className="row2">
@@ -542,21 +554,23 @@ export function AuthDiplomeForm({ token }: { token: string }) {
                 />
               </label>
             </div>
-            <div className="field">
-              <label>Diplôme du Doctorat (PDF)</label>
-              <label
-                className={`dropzone${hasErr('documentsDoctorat') ? ' err' : ''}`}
-                style={{ display: 'block', cursor: 'pointer' }}
-              >
-                {documentsDoctorat ? documentsDoctorat.name : 'Cliquez pour choisir le fichier'}
-                <input
-                  type="file"
-                  accept="application/pdf"
-                  hidden
-                  onChange={(e) => setDocumentsDoctorat(e.target.files?.[0] ?? null)}
-                />
-              </label>
-            </div>
+            {secondDiploma && (
+              <div className="field">
+                <label>{secondDiplomaTitle(secondDiploma)} (PDF)</label>
+                <label
+                  className={`dropzone${hasErr('documentsDoctorat') ? ' err' : ''}`}
+                  style={{ display: 'block', cursor: 'pointer' }}
+                >
+                  {documentsDoctorat ? documentsDoctorat.name : 'Cliquez pour choisir le fichier'}
+                  <input
+                    type="file"
+                    accept="application/pdf"
+                    hidden
+                    onChange={(e) => setDocumentsDoctorat(e.target.files?.[0] ?? null)}
+                  />
+                </label>
+              </div>
+            )}
           </div>
 
           <label
@@ -598,23 +612,25 @@ export function AuthDiplomeForm({ token }: { token: string }) {
                   />
                 </label>
               </div>
-              <div className="field">
-                <label>Traduction du diplôme du Doctorat (PDF)</label>
-                <label
-                  className={`dropzone${hasErr('documentsDoctoratTraduit') ? ' err' : ''}`}
-                  style={{ display: 'block', cursor: 'pointer' }}
-                >
-                  {documentsDoctoratTraduit
-                    ? documentsDoctoratTraduit.name
-                    : 'Cliquez pour choisir le fichier'}
-                  <input
-                    type="file"
-                    accept="application/pdf"
-                    hidden
-                    onChange={(e) => setDocumentsDoctoratTraduit(e.target.files?.[0] ?? null)}
-                  />
-                </label>
-              </div>
+              {secondDiploma && (
+                <div className="field">
+                  <label>Traduction — {secondDiplomaTitle(secondDiploma)} (PDF)</label>
+                  <label
+                    className={`dropzone${hasErr('documentsDoctoratTraduit') ? ' err' : ''}`}
+                    style={{ display: 'block', cursor: 'pointer' }}
+                  >
+                    {documentsDoctoratTraduit
+                      ? documentsDoctoratTraduit.name
+                      : 'Cliquez pour choisir le fichier'}
+                    <input
+                      type="file"
+                      accept="application/pdf"
+                      hidden
+                      onChange={(e) => setDocumentsDoctoratTraduit(e.target.files?.[0] ?? null)}
+                    />
+                  </label>
+                </div>
+              )}
             </div>
           )}
         </div>

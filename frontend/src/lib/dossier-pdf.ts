@@ -7,6 +7,7 @@
 // primitives (no SVG/canvas rasterisation needed, crisp at any zoom).
 import jsPDF from 'jspdf';
 import { findCountry } from '@/lib/countries';
+import { secondDiplomaTitle } from '@/lib/diploma-requirements';
 import { specialtyLabel, type AuthForm } from '@/lib/dossiers-data';
 
 export interface PdfSection {
@@ -194,7 +195,7 @@ export function demandeSections(d: DemandePdfInput): PdfSection[] {
 }
 
 export function authSections(d: AuthForm): PdfSection[] {
-  return [
+  const sections: PdfSection[] = [
     {
       heading: 'Informations personnelles',
       pairs: [
@@ -219,8 +220,10 @@ export function authSections(d: AuthForm): PdfSection[] {
         ['Adresse institution', d.bac.adresse],
       ],
     },
-    {
-      heading: 'Diplôme du Doctorat',
+  ];
+  if (d.doctorat) {
+    sections.push({
+      heading: secondDiplomaTitle(d.diplome2),
       pairs: [
         ['Institution', d.doctorat.institution],
         ['E-mail institution', d.doctorat.email],
@@ -228,6 +231,7 @@ export function authSections(d: AuthForm): PdfSection[] {
         ["Pays d'obtention", countryLabelPlain(d.doctorat.pays)],
         ['Adresse institution', d.doctorat.adresse],
       ],
-    },
-  ];
+    });
+  }
+  return sections;
 }

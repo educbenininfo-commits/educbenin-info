@@ -23,17 +23,32 @@ export async function GET(
   if (limited) return limited;
 
   const { id } = await ctx.params;
-  const dossier = await prisma.dossier.findUnique({
+  const row = await prisma.dossier.findUnique({
     where: { id },
-    include: { comments: { orderBy: { createdAt: 'asc' } } },
+    include: {
+      comments: { orderBy: { createdAt: 'asc' } },
+      ecole: { select: { nom: true } },
+      categorie: { select: { libelle: true, libelleCourt: true } },
+      filiere: { select: { nom: true } },
+    },
   });
-  if (!dossier) {
+  if (!row) {
     return NextResponse.json({ error: 'DOSSIER_NOT_FOUND' }, { status: 404 });
   }
+  const { ecole, categorie, filiere, ...dossier } = row;
   const denied = auth.deniedFor(dossier.stage);
   if (denied) return denied;
 
-  return NextResponse.json({ dossier: await withSignedFileUrls(dossier) });
+  return NextResponse.json({
+    dossier: await withSignedFileUrls(dossier),
+    // Kept apart from `dossier`: every mutation route returns that same shape
+    // without these joins.
+    programme: {
+      ecoleNom: ecole?.nom ?? '',
+      categorieLabel: categorie?.libelleCourt ?? categorie?.libelle ?? '',
+      filiereLabel: filiere?.nom ?? null,
+    },
+  });
 }
 
 const PatchBody = z.object({

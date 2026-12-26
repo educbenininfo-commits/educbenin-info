@@ -17,6 +17,7 @@ import {
   CANDIDATE_DOCUMENT_MAX_BYTES,
 } from '@/lib/server/upload/uploadPublicFile';
 import { SPECIALTIES } from '@/lib/specialties';
+import { isDesCategorie } from '@/lib/diploma-requirements';
 
 export type CorrectionTokenReason = 'invalid' | 'expired' | 'wrong-stage';
 
@@ -26,6 +27,11 @@ interface DossierPrefill {
   whatsapp: string;
   nationalite: string | null;
   specialtyCodes: string[];
+  // D.E.S. dossiers carry specialties; every other category one filière.
+  isDes: boolean;
+  categorieLabel: string | null;
+  filiereId: string | null;
+  filieres: { id: string; nom: string }[];
 }
 
 async function validateCorrectionToken(
@@ -46,6 +52,14 @@ async function validateCorrectionToken(
       whatsapp: true,
       nationalite: true,
       specialtyCodes: true,
+      filiereId: true,
+      categorieId: true,
+      categorie: {
+        select: {
+          libelle: true,
+          filieres: { orderBy: { createdAt: 'asc' }, select: { id: true, nom: true } },
+        },
+      },
     },
   });
   if (!dossier) return { valid: false, reason: 'invalid' };
@@ -56,6 +70,7 @@ async function validateCorrectionToken(
     return { valid: false, reason: 'expired' };
   }
   if (dossier.stage !== 1) return { valid: false, reason: 'wrong-stage' };
+  const isDes = isDesCategorie(dossier.categorieId);
   return {
     valid: true,
     id: dossier.id,
@@ -66,6 +81,10 @@ async function validateCorrectionToken(
       whatsapp: dossier.whatsapp,
       nationalite: dossier.nationalite,
       specialtyCodes: dossier.specialtyCodes,
+      isDes,
+      categorieLabel: dossier.categorie?.libelle ?? null,
+      filiereId: dossier.filiereId,
+      filieres: isDes ? [] : (dossier.categorie?.filieres ?? []),
     },
   };
 }
@@ -104,10 +123,8 @@ const Fields = z.object({
   prenom: z.string().trim().min(1),
   whatsapp: z.string().trim().regex(WHATSAPP_RE),
   nationalite: z.string().trim().min(1).optional(),
-  specialtyCodes: z
-    .array(z.string())
-    .min(1)
-    .refine((codes) => codes.every((c) => VALID_CODES.has(c))),
+  specialtyCodes: z.array(z.string()),
+  filiereId: z.string().trim().min(1).optional(),
 });
 
 export async function POST(
@@ -139,8 +156,16 @@ export async function POST(
       whatsapp: form.get('whatsapp'),
       nationalite: form.get('nationalite') ?? undefined,
       specialtyCodes: form.getAll('specialtyCodes'),
+      filiereId: form.get('filiereId') ?? undefined,
     });
-    if (!parsed.success) {
+    const { isDes, filieres } = check.prefill;
+    const programmeOk =
+      parsed.success &&
+      (isDes
+        ? parsed.data.specialtyCodes.length > 0 &&
+          parsed.data.specialtyCodes.every((c) => VALID_CODES.has(c))
+        : !parsed.data.filiereId || filieres.some((f) => f.id === parsed.data.filiereId));
+    if (!parsed.success || !programmeOk) {
       return NextResponse.json(
         { error: 'VALIDATION_FAILED', message: 'Invalid request' },
         { status: 400 },
@@ -153,16 +178,18 @@ export async function POST(
       prenom: string;
       whatsapp: string;
       nationalite?: string;
-      specialtyCodes: string[];
+      specialtyCodes?: string[];
+      filiereId?: string;
       correctionRequestedAt: null;
       pieceJointeUrl?: string;
     } = {
       nom: parsed.data.nom,
       prenom: parsed.data.prenom,
       whatsapp: parsed.data.whatsapp,
-      specialtyCodes: parsed.data.specialtyCodes,
       correctionRequestedAt: null,
     };
+    if (isDes) data.specialtyCodes = parsed.data.specialtyCodes;
+    else if (parsed.data.filiereId) data.filiereId = parsed.data.filiereId;
     if (parsed.data.nationalite) data.nationalite = parsed.data.nationalite;
 
     // Replacing the PDF is optional — if the candidate doesn't pick a new

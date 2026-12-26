@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { ApiError } from '@/lib/api';
 import { createEcole } from '@/lib/admin-ecole-whatsapp-api';
 
 // "+ Ajouter une école" — 11-backoffice-ecole-whatsapp.md. On confirm, the
@@ -34,8 +35,12 @@ export function AddEcoleModal({
       });
       onCreated();
       onClose();
-    } catch {
-      setError("Impossible d'ajouter cette école. Vérifiez les informations saisies.");
+    } catch (err) {
+      setError(
+        err instanceof ApiError && err.code === 'ECOLE_NAME_TAKEN'
+          ? 'Ce nom est déjà utilisé par une école ou une page du site. Choisissez-en un autre.'
+          : "Impossible d'ajouter cette école. Vérifiez les informations saisies.",
+      );
     } finally {
       setSubmitting(false);
     }

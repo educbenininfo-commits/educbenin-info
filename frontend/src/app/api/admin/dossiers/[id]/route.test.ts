@@ -71,17 +71,28 @@ describe('GET /api/admin/dossiers/[id]', () => {
       id: 'd1',
       reference: 'EB-202609-001',
       comments: [{ id: 'c1', type: 'public', text: 'hi', authorName: 'a@test.local' }],
+      ecole: { nom: 'INMeS' },
+      categorie: { libelle: 'Cycle I', libelleCourt: null },
+      filiere: { nom: 'Sciences Infirmières' },
     } as never);
 
     const res = await GET(makeReq('d1'), paramsOf('d1'));
     expect(res.status).toBe(200);
-    const body = (await res.json()) as { dossier: { id: string } };
+    const body = (await res.json()) as { dossier: { id: string }; programme: unknown };
     expect(body.dossier.id).toBe('d1');
-
-    expect(prismaMock.dossier.findUnique).toHaveBeenCalledWith({
-      where: { id: 'd1' },
-      include: { comments: { orderBy: { createdAt: 'asc' } } },
+    expect(body.dossier).not.toHaveProperty('ecole');
+    expect(body.programme).toEqual({
+      ecoleNom: 'INMeS',
+      categorieLabel: 'Cycle I',
+      filiereLabel: 'Sciences Infirmières',
     });
+
+    expect(prismaMock.dossier.findUnique).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: 'd1' },
+        include: expect.objectContaining({ comments: { orderBy: { createdAt: 'asc' } } }),
+      }),
+    );
   });
 
   it('returns 404 DOSSIER_NOT_FOUND when the id does not exist', async () => {

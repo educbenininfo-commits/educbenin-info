@@ -6,6 +6,7 @@ vi.mock('@/lib/server/dossiers/reference', () => ({
   generateReference: vi.fn().mockResolvedValue('EB-202609-001'),
 }));
 vi.mock('@/lib/server/upload/uploadPublicFile', () => ({
+  validatePublicFile: vi.fn().mockResolvedValue({ ok: true }),
   uploadPublicFile: vi.fn(),
   CANDIDATE_DOCUMENT_MAX_BYTES: 5 * 1024 * 1024,
 }));

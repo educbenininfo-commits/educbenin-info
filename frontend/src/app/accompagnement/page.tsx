@@ -45,7 +45,8 @@ const DEMAND_HREF: Record<string, string> = {
 };
 
 export default async function AccompagnementHubPage() {
-  const ecoles = await cachedListEcolesForGrid();
+  // A school without categories has nothing to apply for yet.
+  const ecoles = (await cachedListEcolesForGrid()).filter((e) => e.categories.length > 0);
 
   return (
     <div className="prod">

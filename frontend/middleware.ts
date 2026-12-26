@@ -77,7 +77,10 @@ async function route(req: NextRequest): Promise<NextResponse> {
     if (await getMaintenanceEnabled()) {
       const url = req.nextUrl.clone();
       url.pathname = '/maintenance';
-      return NextResponse.rewrite(url);
+      const res = NextResponse.rewrite(url);
+      // Same URL, status 200: tells the service worker not to keep this page.
+      res.headers.set('x-eb-maintenance', '1');
+      return res;
     }
   }
 

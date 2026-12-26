@@ -34,6 +34,7 @@ describe('GET /api/dossiers/auth-form/[token]', () => {
       valid: true,
       reference: 'EB-202609-001',
       authFormData: null,
+      secondDiploma: 'Doctorat en Médecine',
     });
   });
 
@@ -353,5 +354,41 @@ describe('POST /api/dossiers/auth-form/[token]', () => {
     );
     expect(res.status).toBe(400);
     expect(prismaMock.dossier.update).not.toHaveBeenCalled();
+  });
+});
+
+describe('auth-form outside D.E.S.', () => {
+  const bacOnly = Object.fromEntries(
+    Object.entries(authFormFields()).filter(([k]) => !k.startsWith('doctorat.')),
+  );
+  const live = (categorieId: string) =>
+    prismaMock.dossier.findUnique.mockResolvedValueOnce({
+      id: 'd1',
+      reference: 'EB-202609-001',
+      stage: 2,
+      authTokenExpiresAt: new Date(Date.now() + 60_000),
+      authSubmittedAt: null,
+      authFormData: null,
+      categorieId,
+    } as never);
+
+  it('accepts a Licence candidate with the Bac only', async () => {
+    live('cat-fss-licence');
+    prismaMock.dossier.update.mockResolvedValueOnce({} as never);
+    mockUploadPublicFile.mockResolvedValue({ ok: true, path: 'p', bytes: 1 });
+    const res = await POST(
+      makePostReq('tok', bacOnly, { documentsDoctorat: null }),
+      paramsOf('tok'),
+    );
+    expect(res.status).toBe(200);
+  });
+
+  it('still refuses a D.E.S. candidate without the Doctorat', async () => {
+    live('cat-fss-des');
+    const res = await POST(
+      makePostReq('tok', bacOnly, { documentsDoctorat: null }),
+      paramsOf('tok'),
+    );
+    expect(res.status).toBe(400);
   });
 });

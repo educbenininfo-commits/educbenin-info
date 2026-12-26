@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { matchesDossierSearch, type DossierListItem } from './dossiers-data';
+import { matchesDossierSearch, programmeLabel, type DossierListItem } from './dossiers-data';
 
 function item(overrides: Partial<DossierListItem> = {}): DossierListItem {
   return {
@@ -19,6 +19,7 @@ function item(overrides: Partial<DossierListItem> = {}): DossierListItem {
     ecoleNom: 'FSS',
     categorieId: 'cat-fss-des',
     categorieLabel: 'D.E.S.',
+    filiereNom: null,
     ...overrides,
   };
 }
@@ -59,5 +60,14 @@ describe('matchesDossierSearch', () => {
 
   it('returns false when nothing matches', () => {
     expect(matchesDossierSearch(item(), 'Adjahoui')).toBe(false);
+  });
+});
+
+describe('programmeLabel', () => {
+  it('shows the filière of a dossier without specialties, else its category', () => {
+    expect(programmeLabel(item({ filiereNom: 'Sciences Infirmières' }))).toBe(
+      'Sciences Infirmières',
+    );
+    expect(programmeLabel(item())).toBe('D.E.S.');
   });
 });

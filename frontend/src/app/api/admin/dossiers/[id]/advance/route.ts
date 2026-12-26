@@ -26,7 +26,7 @@ export async function POST(
   const { id } = await ctx.params;
   const dossier = await prisma.dossier.findUnique({
     where: { id },
-    select: { id: true, reference: true, stage: true, nationalite: true },
+    select: { id: true, reference: true, stage: true, nationalite: true, recepisseUploaded: true },
   });
   if (!dossier) {
     return NextResponse.json({ error: 'DOSSIER_NOT_FOUND' }, { status: 404 });
@@ -35,6 +35,12 @@ export async function POST(
   if (denied) return denied;
   if (dossier.stage < 1 || dossier.stage > 4) {
     return NextResponse.json({ error: 'WRONG_STAGE' }, { status: 409 });
+  }
+
+  // Stage 5 tells the candidate their dossier was deposited and offers the
+  // proof for download — never without that proof.
+  if (dossier.stage === 4 && !dossier.recepisseUploaded) {
+    return NextResponse.json({ error: 'PROOF_REQUIRED' }, { status: 409 });
   }
 
   // National (Béninois) candidates skip stage 2 (Authentification du

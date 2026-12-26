@@ -82,7 +82,7 @@ export async function uploadFiche(form: FormData): Promise<{ ok: true }> {
 }
 
 export type AuthTokenState =
-  | { valid: true; reference: string; authFormData: AuthForm | null }
+  | { valid: true; reference: string; authFormData: AuthForm | null; secondDiploma: string | null }
   | { valid: false; reason: 'invalid' | 'expired' | 'already-submitted' | 'wrong-stage' };
 
 export async function fetchAuthFormState(token: string): Promise<AuthTokenState> {
@@ -100,6 +100,10 @@ export interface CorrectionPrefill {
   whatsapp: string;
   nationalite: string | null;
   specialtyCodes: string[];
+  isDes: boolean;
+  categorieLabel: string | null;
+  filiereId: string | null;
+  filieres: { id: string; nom: string }[];
 }
 
 export type CorrectionTokenState =

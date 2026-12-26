@@ -6,6 +6,7 @@
 // up by every consumer with no per-page change.
 import 'server-only';
 import { prisma } from '@/lib/server/prisma';
+import { ecoleSlug } from '@/lib/ecole-display';
 
 export interface EcoleForGrid {
   id: string;
@@ -110,7 +111,7 @@ export async function getEcoleBySlug(slug: string): Promise<EcoleDetail | null> 
       },
     },
   });
-  const ecole = ecoles.find((e) => e.nom.toLowerCase() === slug.toLowerCase());
+  const ecole = ecoles.find((e) => ecoleSlug(e.nom) === slug.toLowerCase());
   if (!ecole) return null;
   return {
     ...ecole,

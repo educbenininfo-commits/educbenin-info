@@ -10,6 +10,7 @@ import { makeRequestContext, withRequestContext } from '@/lib/server/observabili
 import { generateReference } from '@/lib/server/dossiers/reference';
 import {
   uploadPublicFile,
+  validatePublicFile,
   CANDIDATE_DOCUMENT_MAX_BYTES,
 } from '@/lib/server/upload/uploadPublicFile';
 import { SPECIALTIES } from '@/lib/specialties';
@@ -149,6 +150,15 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       finalSpecialtyCodes = specialtyCodes;
     }
 
+    // A refused file must not leave a dossier behind: check it first.
+    const checkedPdf = await validatePublicFile(pdf, { maxBytes: CANDIDATE_DOCUMENT_MAX_BYTES });
+    if (!checkedPdf.ok) {
+      return NextResponse.json(
+        { error: checkedPdf.error.code, message: 'File upload failed' },
+        { status: checkedPdf.error.status },
+      );
+    }
+
     const created = await prisma.$transaction(async (tx) => {
       const reference = await generateReference(tx);
       // Billed amount = the category's price in force, which the back-office
@@ -184,13 +194,21 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     });
 
     // Upload happens after the row commits (reference must exist first to
-    // build the storage path). If this fails, the dossier row survives
-    // without a pieceJointeUrl — an operator sees an incomplete dossier in
-    // the back-office rather than a silently lost submission.
+    // build the storage path). If this fails, the candidate is told so and
+    // sends the form again: the row is removed, otherwise the retry would
+    // leave a ghost dossier without attachment, counted in billed amounts.
     const upload = await uploadPublicFile(pdf, `dossiers/${created.reference}/piece-jointe`, {
       maxBytes: CANDIDATE_DOCUMENT_MAX_BYTES,
     });
     if (!upload.ok) {
+      try {
+        await prisma.dossier.delete({ where: { id: created.id } });
+      } catch (err) {
+        log.warn('dossiers: cleanup after failed upload failed', {
+          reference: created.reference,
+          err: String(err),
+        });
+      }
       return NextResponse.json(
         { error: upload.error.code, message: 'File upload failed' },
         { status: upload.error.status },
