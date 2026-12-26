@@ -5858,3 +5858,27 @@ button.chip {
 .linked-row .hint {
   display: block;
 }
+
+/* Dossiers filters: menus on phone, buttons with counts above. */
+.df-menus {
+  display: none;
+}
+@media (max-width: 760px) {
+  .df-menus {
+    display: grid;
+    grid-template-columns: 2fr 3fr;
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+  .df-menus .field {
+    min-width: 0;
+    margin: 0;
+  }
+  .df-menus select {
+    width: 100%;
+    text-overflow: ellipsis;
+  }
+  .df-wide {
+    display: none;
+  }
+}

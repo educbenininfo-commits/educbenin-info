@@ -154,7 +154,46 @@ export function DossiersList() {
         />
       </div>
 
-      <div className="list-toolbar">
+      {/* Phone: two menus instead of eleven wrapped buttons. */}
+      <div className="df-menus">
+        <div className="field">
+          <label htmlFor="df-ecole">École</label>
+          <select id="df-ecole" value={ecoleId} onChange={(e) => setEcoleId(e.target.value)}>
+            <option value="all">Toutes ({ecoleCounts.all ?? 0})</option>
+            {ecoles.map((e) => (
+              <option key={e.id} value={e.id}>
+                {e.nom} ({ecoleCounts[e.id] ?? 0})
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="field">
+          <label htmlFor="df-statut">Statut</label>
+          <select
+            id="df-statut"
+            value={String(filter)}
+            onChange={(e) => setFilter(dossierView(e.target.value))}
+          >
+            <option value="all">Tous ({counts.all ?? 0})</option>
+            <optgroup label="À suivre">
+              {QUEUE_FILTERS.map((q) => (
+                <option key={q.view} value={q.view}>
+                  {q.label} ({kpi[q.kpi]})
+                </option>
+              ))}
+            </optgroup>
+            <optgroup label="Étapes">
+              {DOSSIER_FILTERS.filter((f) => f.stage !== 'all').map((f) => (
+                <option key={f.stage} value={f.stage}>
+                  {f.label} ({counts[String(f.stage)] ?? 0})
+                </option>
+              ))}
+            </optgroup>
+          </select>
+        </div>
+      </div>
+
+      <div className="list-toolbar df-wide">
         <div className="dossier-filters" style={{ marginBottom: 0 }}>
           <button
             type="button"
@@ -179,7 +218,7 @@ export function DossiersList() {
         <ListGridToggle mode={view} onChange={setView} />
       </div>
 
-      <div className="dossier-filters">
+      <div className="dossier-filters df-wide">
         {QUEUE_FILTERS.map((q) => (
           <button
             key={q.view}
