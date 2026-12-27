@@ -5882,3 +5882,10 @@ button.chip {
     display: none;
   }
 }
+
+/* Even spacing between the blocks of the diploma form. */
+.wz-stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+}

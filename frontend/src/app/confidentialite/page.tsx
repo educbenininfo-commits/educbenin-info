@@ -61,7 +61,8 @@ export default function ConfidentialitePage() {
                 <strong>Pour faire authentifier un diplôme</strong>, si votre démarche le demande :
                 date et lieu de naissance, nationalité, adresse, type et numéro de pièce
                 d&rsquo;identité, e-mail, téléphone, diplômes et leurs traductions, établissements
-                et années d&rsquo;obtention.
+                et années d&rsquo;obtention. Si l&rsquo;authentification est déjà faite, nous
+                demandons seulement la preuve.
               </li>
               <li>
                 <strong>Pendant le suivi</strong> : étape du dossier, messages, demandes de

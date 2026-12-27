@@ -271,7 +271,7 @@ export function DossierModal({
     try {
       const res = await sendAuthForm(dossier.id);
       const url = `${window.location.origin}/authentification-diplome/${res.token}`;
-      const message = `Bonjour, votre dossier ${dossier.reference} est en cours de traitement chez Educ Bénin. Merci de compléter le formulaire d'authentification de votre diplôme via ce lien : ${url}`;
+      const message = `Bonjour, votre dossier ${dossier.reference} est en cours de traitement chez Educ Bénin. Merci de compléter le formulaire d'authentification de votre diplôme, ou d'envoyer la preuve si l'authentification est déjà faite, via ce lien : ${url}`;
       const digits = dossier.whatsapp.replace(/\D/g, '');
       window.open(
         `https://wa.me/${digits}?text=${encodeURIComponent(message)}`,
@@ -637,13 +637,15 @@ export function DossierModal({
                   {authSend.label}
                 </button>
               )}
-              {!authSend.hidden && dossier.authFormData && (
+              {!authSend.hidden && (dossier.authFormData || dossier.diplomaBacUrl) && (
                 <button
                   type="button"
                   className="btn btn-outline btn-sm"
                   onClick={() => setAuthPreviewOpen((v) => !v)}
                 >
-                  Voir le formulaire d&rsquo;authentification
+                  {dossier.authFormData
+                    ? 'Voir le formulaire d’authentification'
+                    : 'Voir la preuve d’authentification'}
                 </button>
               )}
               {fiche.enabled && (
@@ -826,7 +828,9 @@ export function DossierModal({
                 }}
               >
                 <div style={{ fontWeight: 700, fontSize: 12.5 }}>
-                  Formulaire d&rsquo;authentification de diplôme — réponses soumises
+                  {dossier.authFormData || !dossier.diplomaBacUrl
+                    ? 'Formulaire d’authentification de diplôme — réponses soumises'
+                    : 'Authentification déjà faite, preuve envoyée par le candidat'}
                 </div>
                 {dossier.authFormData && (
                   <button
@@ -951,6 +955,28 @@ export function DossierModal({
                       >
                         <Paperclip size={16} className="i" aria-hidden="true" /> Traduction{' '}
                         {dossier.authFormData.diplome2 ?? 'Doctorat'}
+                      </a>
+                    )}
+                  </div>
+                </>
+              ) : dossier.diplomaBacUrl ? (
+                <>
+                  <p className="hint">
+                    Le candidat a déjà fait l&rsquo;authentification. Ouvrez la preuve pour la
+                    vérifier, puis passez à l&rsquo;étape suivante.
+                  </p>
+                  <div style={{ marginTop: 10, display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+                    <a href={dossier.diplomaBacUrl} target="_blank" rel="noopener noreferrer">
+                      <Paperclip size={16} className="i" aria-hidden="true" /> Preuve pour le Bac
+                    </a>
+                    {dossier.diplomaDoctoratUrl && (
+                      <a
+                        href={dossier.diplomaDoctoratUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        <Paperclip size={16} className="i" aria-hidden="true" /> Preuve pour le 2e
+                        diplôme
                       </a>
                     )}
                   </div>

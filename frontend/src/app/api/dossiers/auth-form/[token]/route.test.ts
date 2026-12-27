@@ -7,7 +7,11 @@ vi.mock('@/lib/server/upload/uploadPublicFile', () => ({
   CANDIDATE_DOCUMENT_MAX_BYTES: 5 * 1024 * 1024,
 }));
 
+vi.mock('@/lib/server/upload/supabase-storage-client', () => ({ deleteObject: vi.fn() }));
+
+import { Prisma } from '@prisma/client';
 import { GET, POST } from './route';
+import { deleteObject } from '@/lib/server/upload/supabase-storage-client';
 import { uploadPublicFile } from '@/lib/server/upload/uploadPublicFile';
 
 const mockUploadPublicFile = vi.mocked(uploadPublicFile);
@@ -407,5 +411,79 @@ describe('auth-form outside D.E.S.', () => {
       paramsOf('tok'),
     );
     expect(res.status).toBe(400);
+  });
+});
+
+describe('POST with diplomas already authenticated', () => {
+  const live = (over: object = {}) =>
+    prismaMock.dossier.findUnique.mockResolvedValueOnce({
+      id: 'dos_1',
+      reference: 'EB-202609-001',
+      nom: 'SOSSOU',
+      prenom: 'Théodore',
+      stage: 2,
+      authTokenExpiresAt: new Date(Date.now() + 60_000),
+      authSubmittedAt: null,
+      authFormData: null,
+      ...over,
+    } as never);
+  const yes = { dejaAuthentifie: 'true' };
+
+  it('accepts the proofs of authentication alone, without the long form', async () => {
+    live();
+    const res = await POST(makePostReq('tok_live', yes), paramsOf('tok_live'));
+    expect(res.status).toBe(200);
+    expect(prismaMock.dossier.update.mock.calls[0]?.[0]?.data).toEqual({
+      authFormData: Prisma.DbNull,
+      diplomaBacUrl: 'dossiers/EB-202609-001/preuve-authentification-bac',
+      diplomaDoctoratUrl: 'dossiers/EB-202609-001/preuve-authentification-doctorat',
+      diplomaBacTranslatedUrl: null,
+      diplomaDoctoratTranslatedUrl: null,
+      authSubmittedAt: expect.any(Date),
+      correctionRequestedAt: null,
+    });
+  });
+
+  it('asks for every diploma of the category', async () => {
+    live();
+    const res = await POST(
+      makePostReq('tok_live', yes, { documentsDoctorat: null }),
+      paramsOf('tok_live'),
+    );
+    expect(res.status).toBe(400);
+    expect(prismaMock.dossier.update).not.toHaveBeenCalled();
+  });
+
+  it('asks for the Bac alone when the category needs nothing else', async () => {
+    live({ categorieId: 'cat-inmes-cycle1' });
+    const res = await POST(
+      makePostReq('tok_live', yes, { documentsDoctorat: null }),
+      paramsOf('tok_live'),
+    );
+    expect(res.status).toBe(200);
+    expect(prismaMock.dossier.update.mock.calls[0]?.[0]?.data?.diplomaDoctoratUrl).toBeNull();
+  });
+
+  it('saves nothing when a file is refused', async () => {
+    live();
+    mockUploadPublicFile.mockResolvedValueOnce({
+      ok: false,
+      error: { code: 'FILE_TOO_LARGE', status: 413 },
+    } as never);
+    const res = await POST(makePostReq('tok_live', yes), paramsOf('tok_live'));
+    expect(res.status).toBe(413);
+    expect(prismaMock.dossier.update).not.toHaveBeenCalled();
+  });
+
+  it('removes the files of an earlier answer that are no longer used', async () => {
+    live({
+      authFormData: { nom: 'SOSSOU' },
+      diplomaBacUrl: 'dossiers/EB-202609-001/diplome-sossou-theodore-bac',
+      diplomaDoctoratUrl: 'dossiers/EB-202609-001/preuve-authentification-doctorat',
+    });
+    await POST(makePostReq('tok_live', yes), paramsOf('tok_live'));
+    expect(vi.mocked(deleteObject).mock.calls).toEqual([
+      ['dossiers/EB-202609-001/diplome-sossou-theodore-bac'],
+    ]);
   });
 });

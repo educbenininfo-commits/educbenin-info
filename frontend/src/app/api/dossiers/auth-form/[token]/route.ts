@@ -2,6 +2,7 @@ export const runtime = 'nodejs';
 
 import 'server-only';
 import { NextResponse, type NextRequest } from 'next/server';
+import { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { prisma } from '@/lib/server/prisma';
 import { zEmail } from '@/lib/server/zod-helpers';
@@ -10,6 +11,7 @@ import {
   uploadPublicFile,
   CANDIDATE_DOCUMENT_MAX_BYTES,
 } from '@/lib/server/upload/uploadPublicFile';
+import { deleteObject } from '@/lib/server/upload/supabase-storage-client';
 import { notifyAdmins } from '@/lib/server/push/send';
 import { log } from '@/lib/server/observability/log';
 import { DOSSIER_AUTH_SUBMITTED } from '@/lib/notification-types';
@@ -26,6 +28,10 @@ export async function validateAuthToken(token: string): Promise<
       reference: string;
       authFormData: AuthForm | null;
       secondDiploma: string | null;
+      nom: string;
+      prenom: string;
+      /** Storage paths of a previous answer (resend). */
+      files: (string | null)[];
     }
   | { valid: false; reason: AuthTokenReason }
 > {
@@ -34,6 +40,12 @@ export async function validateAuthToken(token: string): Promise<
     select: {
       id: true,
       reference: true,
+      nom: true,
+      prenom: true,
+      diplomaBacUrl: true,
+      diplomaDoctoratUrl: true,
+      diplomaBacTranslatedUrl: true,
+      diplomaDoctoratTranslatedUrl: true,
       stage: true,
       authTokenExpiresAt: true,
       authSubmittedAt: true,
@@ -57,6 +69,14 @@ export async function validateAuthToken(token: string): Promise<
     reference: dossier.reference,
     authFormData: dossier.authFormData as AuthForm | null,
     secondDiploma: secondDiplomaFor(dossier.categorieId),
+    nom: dossier.nom,
+    prenom: dossier.prenom,
+    files: [
+      dossier.diplomaBacUrl,
+      dossier.diplomaDoctoratUrl,
+      dossier.diplomaBacTranslatedUrl,
+      dossier.diplomaDoctoratTranslatedUrl,
+    ],
   };
 }
 
@@ -137,6 +157,89 @@ function slug(s: string): string {
     .replace(/^-+|-+$/g, '');
 }
 
+type DiplomaAnswer = Pick<Prisma.DossierUncheckedUpdateInput, 'authFormData'> & {
+  diplomaBacUrl: string;
+  diplomaDoctoratUrl: string | null;
+  diplomaBacTranslatedUrl: string | null;
+  diplomaDoctoratTranslatedUrl: string | null;
+};
+
+/** Saves the answer, drops the files it replaces, then tells the team. */
+async function saveAnswer(
+  dossier: { id: string; reference: string; files: (string | null)[] },
+  answer: DiplomaAnswer,
+  notificationBody: string,
+): Promise<NextResponse> {
+  const { id, reference } = dossier;
+  await prisma.dossier.update({
+    where: { id },
+    data: { ...answer, authSubmittedAt: new Date(), correctionRequestedAt: null },
+  });
+
+  const kept: unknown[] = Object.values(answer);
+  await Promise.all(
+    dossier.files.filter((path) => path && !kept.includes(path)).map((path) => deleteObject(path)),
+  );
+
+  try {
+    await notifyAdmins({
+      title: "Formulaire d'authentification reçu",
+      body: notificationBody,
+      url: '/admin/dossiers',
+      type: DOSSIER_AUTH_SUBMITTED,
+      dedupeKeyBase: `dossier-auth-submitted:${id}`,
+      data: { dossierId: id, reference },
+    });
+  } catch (err) {
+    log.warn('auth-form: notifyAdmins failed', { err: String(err) });
+  }
+  return NextResponse.json({ ok: true });
+}
+
+/** Diplomas already authenticated: only the proof of it is needed. */
+async function saveAuthenticationProofs(
+  dossier: Extract<Awaited<ReturnType<typeof validateAuthToken>>, { valid: true }>,
+  form: FormData,
+): Promise<NextResponse> {
+  const paths: (string | null)[] = [];
+  const wanted = [
+    ['documentsBac', 'bac'],
+    ...(dossier.secondDiploma ? [['documentsDoctorat', 'doctorat']] : []),
+  ] as [string, string][];
+  if (!wanted.every(([field]) => form.get(field) instanceof File)) {
+    return NextResponse.json(
+      { error: 'VALIDATION_FAILED', message: 'Proofs of authentication are required' },
+      { status: 400 },
+    );
+  }
+  for (const [field, name] of wanted) {
+    const upload = await uploadPublicFile(
+      form.get(field) as File,
+      `dossiers/${dossier.reference}/preuve-authentification-${name}`,
+      { maxBytes: CANDIDATE_DOCUMENT_MAX_BYTES },
+    );
+    if (!upload.ok) {
+      return NextResponse.json(
+        { error: upload.error.code, message: 'File upload failed' },
+        { status: upload.error.status },
+      );
+    }
+    paths.push(upload.path);
+  }
+  return saveAnswer(
+    dossier,
+    {
+      // Files without answers = "already authenticated" for the team's screen.
+      authFormData: Prisma.DbNull,
+      diplomaBacUrl: paths[0]!,
+      diplomaDoctoratUrl: paths[1] ?? null,
+      diplomaBacTranslatedUrl: null,
+      diplomaDoctoratTranslatedUrl: null,
+    },
+    `${dossier.nom} ${dossier.prenom} a envoyé la preuve que l'authentification est déjà faite (${dossier.reference}).`,
+  );
+}
+
 export async function POST(
   req: NextRequest,
   ctx: { params: Promise<{ token: string }> },
@@ -159,6 +262,8 @@ export async function POST(
         { status: 400 },
       );
     }
+
+    if (form.get('dejaAuthentifie') === 'true') return saveAuthenticationProofs(check, form);
 
     const parsed = Fields.safeParse({
       nom: form.get('nom'),
@@ -228,7 +333,7 @@ export async function POST(
       );
     }
 
-    const { id, reference } = check;
+    const { reference } = check;
     const namePart = `${slug(parsed.data.nom)}-${slug(parsed.data.prenom)}`;
     const basePath = `dossiers/${reference}/diplome-${namePart}`;
 
@@ -282,9 +387,9 @@ export async function POST(
       }
     }
 
-    await prisma.dossier.update({
-      where: { id },
-      data: {
+    return saveAnswer(
+      check,
+      {
         // Overrides the string "true"/"false" the wire format uses with a
         // real boolean, so it round-trips correctly for prefill/display.
         authFormData: {
@@ -297,24 +402,8 @@ export async function POST(
         diplomaDoctoratUrl: uploadDoctorat?.ok ? uploadDoctorat.path : null,
         diplomaBacTranslatedUrl: uploadBacTraduit?.ok ? uploadBacTraduit.path : null,
         diplomaDoctoratTranslatedUrl: uploadDoctoratTraduit?.ok ? uploadDoctoratTraduit.path : null,
-        authSubmittedAt: new Date(),
-        correctionRequestedAt: null,
       },
-    });
-
-    try {
-      await notifyAdmins({
-        title: "Formulaire d'authentification reçu",
-        body: `${parsed.data.nom} ${parsed.data.prenom} a soumis son dossier d'authentification de diplôme (${reference}).`,
-        url: '/admin/dossiers',
-        type: DOSSIER_AUTH_SUBMITTED,
-        dedupeKeyBase: `dossier-auth-submitted:${id}`,
-        data: { dossierId: id, reference },
-      });
-    } catch (err) {
-      log.warn('auth-form: notifyAdmins failed', { err: String(err) });
-    }
-
-    return NextResponse.json({ ok: true });
+      `${parsed.data.nom} ${parsed.data.prenom} a soumis son dossier d'authentification de diplôme (${reference}).`,
+    );
   });
 }

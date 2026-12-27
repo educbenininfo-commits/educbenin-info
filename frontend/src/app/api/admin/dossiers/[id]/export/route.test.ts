@@ -163,6 +163,28 @@ describe('GET /api/admin/dossiers/[id]/export', () => {
     expect(zip).toContain('pieces-jointes/piece-jointe.pdf');
   });
 
+  it('names the files as proofs when the diplomas were already authenticated', async () => {
+    prismaMock.dossier.findUnique.mockResolvedValueOnce({
+      ...dossier,
+      pieceJointeUrl: null,
+      diplomaBacUrl: 'dossiers/EB-2026-000401/preuve-authentification-bac',
+      diplomaDoctoratUrl: 'dossiers/EB-2026-000401/preuve-authentification-doctorat',
+    } as never);
+    mockDownloadObject.mockImplementation(async (path) => (path ? Buffer.from('%PDF-1.4') : null));
+
+    const res = await GET(makeReq('d1'), paramsOf('d1'));
+    await res.arrayBuffer();
+
+    expect(mockLogAdminAction).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        metadata: expect.objectContaining({
+          files: ['preuve-authentification-bac.pdf', 'preuve-authentification-doctorat.pdf'],
+        }),
+      }),
+    );
+  });
+
   it('omits the authentication form when the candidate never submitted it', async () => {
     prismaMock.dossier.findUnique.mockResolvedValueOnce(dossier as never);
     const res = await GET(makeReq('d1'), paramsOf('d1'));

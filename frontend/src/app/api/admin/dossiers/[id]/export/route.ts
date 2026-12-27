@@ -166,10 +166,12 @@ export async function GET(
 
   const buffers = await Promise.all(FILE_FIELDS.map(({ field }) => downloadObject(dossier[field])));
   const presentFiles: string[] = [];
-  FILE_FIELDS.forEach(({ name }, i) => {
+  FILE_FIELDS.forEach(({ field, name }, i) => {
     const buffer = buffers[i];
     if (!buffer) return;
-    const fileName = `${name}.${extensionOf(buffer)}`;
+    // Already authenticated: the candidate sent proofs, not the diplomas.
+    const proof = dossier[field]?.match(/preuve-authentification-\w+$/)?.[0];
+    const fileName = `${proof ?? name}.${extensionOf(buffer)}`;
     archive.append(buffer, { name: `pieces-jointes/${fileName}` });
     presentFiles.push(fileName);
   });
