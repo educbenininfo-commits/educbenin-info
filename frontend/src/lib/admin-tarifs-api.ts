@@ -25,6 +25,8 @@ export interface TarifBaremeRow {
 }
 
 export interface TarifsResponse {
+  /** Are prices shown on the public site? */
+  pricesPublic: boolean;
   categories: AdminTarifCategorie[];
   active: TarifBaremeRow | null;
   history: TarifBaremeRow[];
@@ -44,4 +46,8 @@ export function saveTarifBareme(data: {
   supplementSpecialite?: number;
 }): Promise<{ id: string }> {
   return api('/api/admin/tarifs', { method: 'POST', body: data });
+}
+
+export function savePricesPublic(pricesPublic: boolean): Promise<{ pricesPublic: boolean }> {
+  return api('/api/admin/tarifs', { method: 'PATCH', body: { pricesPublic } });
 }

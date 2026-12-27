@@ -9,7 +9,7 @@ import { CATEGORIE_FSS_MASTER_ID } from '@/lib/server/schools/reference-ids';
 
 export const metadata: Metadata = {
   title: 'Dépôt du dossier de Master — FSS',
-  description: '15 filières de Master à la FSS : pièces à fournir et tarif du dépôt de dossier.',
+  description: '15 filières de Master à la FSS : pièces à fournir pour le dépôt de dossier.',
   alternates: { canonical: '/fss/master' },
 };
 

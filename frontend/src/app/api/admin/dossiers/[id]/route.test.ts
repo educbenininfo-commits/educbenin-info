@@ -197,6 +197,19 @@ describe('PATCH /api/admin/dossiers/[id]', () => {
     });
   });
 
+  it('refuses a new amount below what is already paid', async () => {
+    prismaMock.dossier.findUnique.mockResolvedValueOnce({
+      stage: 1,
+      montant: 50000,
+      montantSupplement: null,
+      paye: 40000,
+    } as never);
+    const res = await PATCH(makePatchReq('d1', { montant: 30000 }), paramsOf('d1'));
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toBe('PAYMENT_OUT_OF_RANGE');
+    expect(prismaMock.dossier.update).not.toHaveBeenCalled();
+  });
+
   it.each([-100, 999999])('refuses paye %d instead of changing it silently', async (paye) => {
     prismaMock.dossier.findUnique.mockResolvedValueOnce({
       id: 'd1',

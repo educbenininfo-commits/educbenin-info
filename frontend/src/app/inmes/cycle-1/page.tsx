@@ -10,7 +10,7 @@ import { CATEGORIE_INMES_CYCLE1_ID } from '@/lib/server/schools/reference-ids';
 export const metadata: Metadata = {
   title: 'Dépôt du dossier — Cycle I (Licence SIO) — INMeS',
   description:
-    'Pièces à fournir et tarif pour le dépôt du dossier Cycle I (Sciences Infirmières et Obstétricales) à l’INMeS.',
+    'Pièces à fournir pour le dépôt du dossier Cycle I (Sciences Infirmières et Obstétricales) à l’INMeS.',
   alternates: { canonical: '/inmes/cycle-1' },
 };
 

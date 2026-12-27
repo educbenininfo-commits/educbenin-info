@@ -32,7 +32,7 @@ import {
 export const metadata: Metadata = {
   title: 'École — INMeS (Institut National Médico-Sanitaire)',
   description:
-    "Cycle I (Licence) et Cycle II (Master) en Sciences Infirmières et Obstétricales à l'INMeS : pièces à fournir et tarifs pour le dépôt de dossier.",
+    "Cycle I (Licence) et Cycle II (Master) en Sciences Infirmières et Obstétricales à l'INMeS : pièces à fournir pour le dépôt de dossier.",
   alternates: { canonical: '/inmes' },
 };
 

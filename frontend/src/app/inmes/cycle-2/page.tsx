@@ -10,7 +10,7 @@ import { CATEGORIE_INMES_CYCLE2_ID } from '@/lib/server/schools/reference-ids';
 export const metadata: Metadata = {
   title: 'Dépôt du dossier — Cycle II (Master SIO) — INMeS',
   description:
-    'Pièces à fournir et tarif pour le dépôt du dossier Cycle II (Sciences Infirmières et Obstétricales) à l’INMeS.',
+    'Pièces à fournir pour le dépôt du dossier Cycle II (Sciences Infirmières et Obstétricales) à l’INMeS.',
   alternates: { canonical: '/inmes/cycle-2' },
 };
 

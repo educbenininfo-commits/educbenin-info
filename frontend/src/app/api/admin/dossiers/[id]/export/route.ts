@@ -88,7 +88,7 @@ function recapSections(d: FullDossier): PdfSection[] {
     {
       heading: 'Paiement (interne)',
       pairs: [
-        ['Montant', fcfa(d.montant)],
+        ['Montant', d.montant > 0 ? fcfa(d.montant) : 'À définir'],
         ...(d.montantSupplement
           ? ([['Supplément', fcfa(d.montantSupplement)]] as PdfSection['pairs'])
           : []),

@@ -19,7 +19,7 @@ import { EcoleCard } from '@/components/public/EcoleCard';
 export const metadata: Metadata = {
   title: 'Toutes les écoles et facultés accompagnées',
   description:
-    'Parcourez les établissements accompagnés par Educ Bénin et ouvrez celui qui vous concerne pour voir ses filières, ses pièces à fournir et son tarif.',
+    'Parcourez les établissements accompagnés par Educ Bénin et ouvrez celui qui vous concerne pour voir ses filières et ses pièces à fournir.',
   alternates: { canonical: '/ecoles' },
 };
 
@@ -38,10 +38,10 @@ export default async function EcolesPage() {
           <h1>Toutes les écoles et facultés accompagnées</h1>
           <p>
             Parcourez les établissements disponibles sur Educ Bénin et ouvrez celui qui vous
-            concerne pour voir ses filières, ses pièces à fournir et son tarif. La plateforme
-            s&rsquo;adresse en priorité aux candidats venus de l&rsquo;étranger, qui n&rsquo;ont pas
-            toujours les bonnes informations ou ne savent pas comment s&rsquo;y prendre une fois
-            qu&rsquo;ils les ont.
+            concerne pour voir ses filières et ses pièces à fournir. La plateforme s&rsquo;adresse
+            en priorité aux candidats venus de l&rsquo;étranger, qui n&rsquo;ont pas toujours les
+            bonnes informations ou ne savent pas comment s&rsquo;y prendre une fois qu&rsquo;ils les
+            ont.
           </p>
         </div>
         <HeroPanel

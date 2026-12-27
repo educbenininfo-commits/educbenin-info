@@ -12,8 +12,7 @@ import { CATEGORIE_FSS_MEDECINE_PHARMACIE_ID } from '@/lib/server/schools/refere
 
 export const metadata: Metadata = {
   title: 'Dépôt du dossier — Médecine, Pharmacie (FSS)',
-  description:
-    'Pièces à fournir et tarif pour le dépôt de dossier Médecine générale / Pharmacie à la FSS.',
+  description: 'Pièces à fournir pour le dépôt de dossier Médecine générale / Pharmacie à la FSS.',
   alternates: { canonical: '/fss/medecine-pharmacie' },
 };
 

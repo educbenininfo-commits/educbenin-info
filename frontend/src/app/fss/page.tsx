@@ -28,7 +28,7 @@ import {
 export const metadata: Metadata = {
   title: 'École — FSS (Faculté des Sciences de la Santé)',
   description:
-    'Licence, Master et Probatoire spécialité (D.E.S.) à la FSS : pièces à fournir, dates de composition et tarifs pour chaque catégorie.',
+    'Licence, Master et Probatoire spécialité (D.E.S.) à la FSS : pièces à fournir et dates de composition pour chaque catégorie.',
   alternates: { canonical: '/fss' },
 };
 

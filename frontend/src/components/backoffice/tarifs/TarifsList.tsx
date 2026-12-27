@@ -1,9 +1,10 @@
 'use client';
 
-import { Check } from 'lucide-react';
+import { Check, Eye, EyeOff } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import {
   fetchTarifs,
+  savePricesPublic,
   saveTarifBareme,
   type AdminTarifCategorie,
   type TarifBaremeRow,
@@ -22,6 +23,9 @@ function baremePrixLabel(b: TarifBaremeRow): string {
 export function TarifsList() {
   const [categories, setCategories] = useState<AdminTarifCategorie[]>([]);
   const [history, setHistory] = useState<TarifBaremeRow[]>([]);
+  const [pricesPublic, setPricesPublic] = useState(false);
+  const [visibilityBusy, setVisibilityBusy] = useState(false);
+  const [visibilityError, setVisibilityError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [view, setView] = useState<ViewMode>('list');
 
@@ -38,6 +42,7 @@ export function TarifsList() {
     try {
       const res = await fetchTarifs();
       setSupplement(res.supplementSpecialite != null ? String(res.supplementSpecialite) : '');
+      setPricesPublic(res.pricesPublic);
       setCategories(res.categories);
       setHistory(res.history);
       if (res.active) {
@@ -70,6 +75,18 @@ export function TarifsList() {
   useEffect(() => {
     void load();
   }, []);
+
+  async function toggleVisibility() {
+    setVisibilityError(null);
+    setVisibilityBusy(true);
+    try {
+      setPricesPublic((await savePricesPublic(!pricesPublic)).pricesPublic);
+    } catch (err) {
+      setVisibilityError(saveErrorMessage(err));
+    } finally {
+      setVisibilityBusy(false);
+    }
+  }
 
   async function handleSave() {
     setError(null);
@@ -134,7 +151,45 @@ export function TarifsList() {
     <>
       <h3 className="bo-h1">Tarifs</h3>
       <div className="bo-sub">
-        Barème propagé automatiquement sur le site vitrine, le formulaire et les devis.
+        {pricesPublic
+          ? 'Ces prix sont visibles sur le site et repris dans chaque nouveau dossier.'
+          : 'Ces prix restent entre vous : le montant se fixe dans chaque dossier.'}
+      </div>
+
+      <div className="panel" style={{ marginTop: 16 }}>
+        <h3>Prix sur le site public</h3>
+        <p role="status" style={{ margin: '8px 0' }}>
+          <span className={`pill ${pricesPublic ? 'ok' : 'neutral'}`}>
+            {pricesPublic ? 'Affichés' : 'Masqués'}
+          </span>
+        </p>
+        <p className="hint" style={{ marginBottom: 12 }}>
+          {pricesPublic
+            ? 'Les visiteurs voient les prix ci-dessous sur les pages de demande.'
+            : 'Aucun de vos prix n’apparaît sur le site. Après un dépôt, ouvrez le dossier, onglet « Paiement », pour fixer le montant et l’envoyer au candidat sur WhatsApp.'}
+        </p>
+        <button
+          type="button"
+          className="btn btn-outline"
+          disabled={visibilityBusy}
+          onClick={() => void toggleVisibility()}
+        >
+          {pricesPublic ? (
+            <EyeOff size={17} aria-hidden="true" />
+          ) : (
+            <Eye size={17} aria-hidden="true" />
+          )}{' '}
+          {visibilityBusy
+            ? 'Enregistrement…'
+            : pricesPublic
+              ? 'Masquer les prix'
+              : 'Afficher les prix'}
+        </button>
+        {visibilityError && (
+          <p className="err-msg" role="alert" style={{ marginTop: 10 }}>
+            {visibilityError}
+          </p>
+        )}
       </div>
 
       <div className="panel" style={{ marginTop: 16, marginBottom: 18 }}>
@@ -200,8 +255,7 @@ export function TarifsList() {
           />
           <p className="hint" style={{ marginTop: 6 }}>
             Ajouté au prix de base pour chaque spécialité à partir de la 2ᵉ (ex. 3 spécialités =
-            prix de base + 2 × ce montant). Affiché sur la page D.E.S. et dans le total du
-            formulaire. 0 = aucun supplément.
+            prix de base + 2 × ce montant). 0 = aucun supplément.
           </p>
         </div>
 
@@ -221,8 +275,7 @@ export function TarifsList() {
         </button>
         {saved && (
           <p className="hint" role="status" style={{ marginTop: 10 }}>
-            <Check size={16} className="i" aria-hidden="true" /> Barème enregistré. Il est en
-            vigueur dès maintenant sur le site.
+            <Check size={16} className="i" aria-hidden="true" /> Barème enregistré.
           </p>
         )}
       </div>

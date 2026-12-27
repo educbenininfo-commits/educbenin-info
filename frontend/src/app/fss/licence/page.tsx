@@ -13,7 +13,7 @@ import { CATEGORIE_FSS_LICENCE_ID } from '@/lib/server/schools/reference-ids';
 export const metadata: Metadata = {
   title: 'Dépôt du dossier — Licence (FSS)',
   description:
-    'Pièces à fournir et tarif pour le dépôt de dossier Licence à la FSS (ESAS, Kinésithérapie, Nutrition).',
+    'Pièces à fournir pour le dépôt de dossier Licence à la FSS (ESAS, Kinésithérapie, Nutrition).',
   alternates: { canonical: '/fss/licence' },
 };
 

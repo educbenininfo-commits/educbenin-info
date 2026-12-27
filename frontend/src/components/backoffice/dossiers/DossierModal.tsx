@@ -5,7 +5,7 @@ import { ArrowLeft, ArrowRight, Check, Lock, Paperclip, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { authSections, buildKvPdf, demandeSections } from '@/lib/dossier-pdf';
 import { actionLabel, authSendButtonState } from '@/lib/dossier-actions';
-import { parsePaye } from '@/lib/payment-input';
+import { amountMessage, parseMontant, parsePaye } from '@/lib/payment-input';
 import { invalidateCachePrefix } from '@/lib/useApi';
 import {
   STAGE_NAMES,
@@ -160,6 +160,9 @@ export function DossierModal({
   const [actionError, setActionError] = useState<string | null>(null);
   const [actionLoading, setActionLoading] = useState(false);
   const [payeInput, setPayeInput] = useState('0');
+  const [montantInput, setMontantInput] = useState('');
+  const [montantError, setMontantError] = useState<string | null>(null);
+  const [montantSaved, setMontantSaved] = useState(false);
   const [payeError, setPayeError] = useState<string | null>(null);
   const [publicComment, setPublicComment] = useState('');
   const [internalComment, setInternalComment] = useState('');
@@ -185,6 +188,8 @@ export function DossierModal({
       setDossier(res.dossier);
       setProgramme(res.programme);
       setPayeInput(String(res.dossier.paye));
+      const total = res.dossier.montant + (res.dossier.montantSupplement ?? 0);
+      setMontantInput(total > 0 ? String(total) : '');
     } finally {
       setLoading(false);
     }
@@ -325,6 +330,44 @@ export function DossierModal({
     } finally {
       setDeleteBusy(false);
     }
+  }
+
+  /** Saves the total if it changed; returns it, or null when it cannot be used. */
+  async function saveMontant(): Promise<number | null> {
+    if (!dossier) return null;
+    const parsed = parseMontant(montantInput, dossier.paye);
+    setMontantError(parsed.ok ? null : parsed.message);
+    setMontantSaved(false);
+    if (!parsed.ok) return null;
+    if (parsed.value === totalDue) return parsed.value;
+    setActionLoading(true);
+    try {
+      // One total set by hand: it replaces any automatic supplement.
+      const res = await updateDossierPayment(dossier.id, {
+        montant: parsed.value,
+        montantSupplement: null,
+      });
+      setDossier(res.dossier);
+      setMontantSaved(true);
+      return parsed.value;
+    } catch {
+      setMontantError('Le montant n’est pas enregistré. Vérifiez votre connexion et réessayez.');
+      return null;
+    } finally {
+      setActionLoading(false);
+    }
+  }
+
+  async function sendMontant() {
+    if (!dossier) return;
+    const total = await saveMontant();
+    if (total === null) return;
+    const text = amountMessage({ prenom: dossier.prenom, reference: dossier.reference, total });
+    window.open(
+      `https://wa.me/${dossier.whatsapp.replace(/\D/g, '')}?text=${encodeURIComponent(text)}`,
+      '_blank',
+      'noopener,noreferrer',
+    );
   }
 
   async function commitPaye() {
@@ -1067,13 +1110,58 @@ export function DossierModal({
             {tab === 'pay' && (
               <div className="tabpane on">
                 <div className="hint" style={{ marginBottom: 10 }}>
-                  Champs internes — jamais visibles par le candidat.
+                  Le candidat ne voit pas ces champs. Il connaît le montant seulement si vous le lui
+                  envoyez.
+                </div>
+                <div className="field">
+                  <label htmlFor="dossier-montant">Montant du dossier (FCFA)</label>
+                  <input
+                    id="dossier-montant"
+                    className={`mono${montantError ? ' err' : ''}`}
+                    inputMode="numeric"
+                    placeholder="À définir, par exemple 65 000"
+                    value={montantInput}
+                    disabled={!canManage || actionLoading}
+                    onChange={(e) => {
+                      setMontantInput(e.target.value);
+                      setMontantError(null);
+                      setMontantSaved(false);
+                    }}
+                  />
+                  {montantError && (
+                    <p className="err-msg" role="alert" style={{ marginTop: 6 }}>
+                      {montantError}
+                    </p>
+                  )}
+                  {canManage && (
+                    <>
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginTop: 10 }}>
+                        <button
+                          type="button"
+                          className="btn btn-outline btn-sm"
+                          disabled={actionLoading}
+                          onClick={() => void saveMontant()}
+                        >
+                          Enregistrer le montant
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn-primary btn-sm"
+                          disabled={actionLoading}
+                          onClick={() => void sendMontant()}
+                        >
+                          Envoyer le montant sur WhatsApp
+                        </button>
+                      </div>
+                      <p className="hint" role="status" style={{ marginTop: 8 }}>
+                        {montantSaved && 'Montant enregistré. '}
+                        WhatsApp s&rsquo;ouvre avec le message déjà écrit : relisez-le, puis
+                        envoyez-le.
+                      </p>
+                    </>
+                  )}
                 </div>
                 <div className="pay-field-row">
-                  <div className="field" style={{ marginBottom: 0 }}>
-                    <label>Montant du dossier</label>
-                    <input className="mono" readOnly value={fmtF(totalDue)} />
-                  </div>
                   <div className="field" style={{ marginBottom: 0 }}>
                     <label>Payé</label>
                     <input
@@ -1083,7 +1171,7 @@ export function DossierModal({
                       max={totalDue}
                       step={1000}
                       value={payeInput}
-                      disabled={!canManage}
+                      disabled={!canManage || totalDue === 0}
                       onChange={(e) => setPayeInput(e.target.value)}
                       onBlur={() => void commitPaye()}
                     />
@@ -1093,8 +1181,6 @@ export function DossierModal({
                       </p>
                     )}
                   </div>
-                </div>
-                <div className="pay-field-row" style={{ marginTop: 14 }}>
                   <div className="field" style={{ marginBottom: 0 }}>
                     <label>Moyen de paiement</label>
                     <select
@@ -1111,10 +1197,10 @@ export function DossierModal({
                   <div className="field" style={{ marginBottom: 0 }}>
                     <label>Reste à payer</label>
                     <div
-                      className={`pay-summary ${reste > 0 ? 'due' : 'clear'}`}
+                      className={`pay-summary ${reste > 0 || totalDue === 0 ? 'due' : 'clear'}`}
                       style={{ height: 42, display: 'flex', justifyContent: 'center' }}
                     >
-                      <span className="v">{fmtF(reste)}</span>
+                      <span className="v">{totalDue === 0 ? 'À définir' : fmtF(reste)}</span>
                     </div>
                   </div>
                 </div>

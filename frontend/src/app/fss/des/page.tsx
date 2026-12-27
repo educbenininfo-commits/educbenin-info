@@ -17,7 +17,7 @@ import { CATEGORIE_FSS_DES_ID } from '@/lib/server/schools/reference-ids';
 export const metadata: Metadata = {
   title: 'Dépôt du dossier de probatoire spécialité — D.E.S.',
   description:
-    'Pièces à fournir, tarif, et formulaire de demande pour votre dossier de probatoire spécialité FSS/UAC — spécialité, informations personnelles, pièces & envoi.',
+    'Pièces à fournir et formulaire de demande pour votre dossier de probatoire spécialité FSS/UAC — spécialité, informations personnelles, pièces & envoi.',
   alternates: { canonical: '/fss/des' },
 };
 

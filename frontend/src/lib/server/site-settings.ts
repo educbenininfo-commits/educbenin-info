@@ -29,3 +29,27 @@ export const getDisplaySettings = cache(async (): Promise<DisplaySettings> => {
     publicNavMode: isPublicNavMode(row?.publicNavMode) ? row.publicNavMode : 'bottom',
   };
 });
+
+// Prices on the public site: shown only while this second SiteSettings row
+// exists. No row = hidden, which is also the starting state.
+const PUBLIC_PRICES_ID = 'public-prices';
+
+export async function arePricesPublic(): Promise<boolean> {
+  const row = await prisma.siteSettings.findUnique({
+    where: { id: PUBLIC_PRICES_ID },
+    select: { id: true },
+  });
+  return Boolean(row);
+}
+
+export async function setPricesPublic(visible: boolean): Promise<void> {
+  if (visible) {
+    await prisma.siteSettings.upsert({
+      where: { id: PUBLIC_PRICES_ID },
+      create: { id: PUBLIC_PRICES_ID },
+      update: {},
+    });
+  } else {
+    await prisma.siteSettings.deleteMany({ where: { id: PUBLIC_PRICES_ID } });
+  }
+}

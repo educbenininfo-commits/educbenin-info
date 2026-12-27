@@ -60,7 +60,7 @@ export default async function AccompagnementHubPage() {
           <h1>Tous les accompagnements disponibles</h1>
           <p>
             Choisissez la situation qui vous concerne : chaque carte ouvre directement la demande
-            correspondante, avec ses pièces à fournir et son tarif.
+            correspondante, avec ses pièces à fournir.
           </p>
         </div>
         <HeroPanel

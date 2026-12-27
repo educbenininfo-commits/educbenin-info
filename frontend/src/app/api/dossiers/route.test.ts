@@ -81,6 +81,7 @@ describe('POST /api/dossiers', () => {
 
     expect(prismaMock.dossier.create).toHaveBeenCalledWith({
       data: {
+        montant: 0,
         reference: 'EB-202609-001',
         nom: 'AMOUSSOU',
         prenom: 'Koffi',
@@ -104,7 +105,28 @@ describe('POST /api/dossiers', () => {
     });
   });
 
+  it('leaves the amount to be set by the team while prices are hidden', async () => {
+    prismaMock.siteSettings.findUnique.mockResolvedValueOnce(null);
+    prismaMock.categorie.findUnique.mockResolvedValueOnce({
+      tarifDepart: 50000,
+      supplementSpecialite: 25000,
+    } as never);
+    prismaMock.dossier.create.mockResolvedValueOnce({
+      id: 'dos_4',
+      reference: 'EB-202609-001',
+    } as never);
+    prismaMock.dossier.update.mockResolvedValueOnce({} as never);
+
+    const res = await POST(makeReq(makeForm({ specialtyCodes: ['PED', 'CAR'] })));
+
+    expect(res.status).toBe(201);
+    const data = prismaMock.dossier.create.mock.calls[0]?.[0]?.data;
+    expect(data).toMatchObject({ montant: 0 });
+    expect(data).not.toHaveProperty('montantSupplement');
+  });
+
   it("bills the category's price in force (Tarifs screen → Categorie.tarifDepart)", async () => {
+    prismaMock.siteSettings.findUnique.mockResolvedValueOnce({ id: 'public-prices' } as never);
     prismaMock.categorie.findUnique.mockResolvedValueOnce({ tarifDepart: 45000 } as never);
     prismaMock.dossier.create.mockResolvedValueOnce({
       id: 'dos_2',
@@ -121,6 +143,7 @@ describe('POST /api/dossiers', () => {
   });
 
   it('adds the per-specialty supplement for each D.E.S. specialty after the first', async () => {
+    prismaMock.siteSettings.findUnique.mockResolvedValueOnce({ id: 'public-prices' } as never);
     prismaMock.categorie.findUnique.mockResolvedValueOnce({
       tarifDepart: 50000,
       supplementSpecialite: 25000,

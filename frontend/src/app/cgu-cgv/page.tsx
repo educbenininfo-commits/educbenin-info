@@ -7,7 +7,7 @@ import Link from 'next/link';
 import { LegalPage } from '@/components/public/LegalPage';
 import { fmtF2 } from '@/lib/format';
 import { LEGAL_INFO } from '@/lib/legal-info';
-import { cachedGetCategorieById } from '@/lib/server/public-cache';
+import { cachedGetCategorieById, cachedPricesPublic } from '@/lib/server/public-cache';
 import { CATEGORIE_FSS_DES_ID } from '@/lib/server/schools/reference-ids';
 import { MAX_UPLOAD_MB } from '@/lib/upload-limits';
 
@@ -17,7 +17,10 @@ export const metadata: Metadata = {
 };
 
 export default async function CguCgvPage() {
-  const des = await cachedGetCategorieById(CATEGORIE_FSS_DES_ID);
+  const [des, pricesPublic] = await Promise.all([
+    cachedGetCategorieById(CATEGORIE_FSS_DES_ID),
+    cachedPricesPublic(),
+  ]);
   const prixDes = des?.tarifDepart;
   const supplement = des?.supplementSpecialite;
   const { publisher, site, refundTerms } = LEGAL_INFO;
@@ -112,7 +115,13 @@ export default async function CguCgvPage() {
         },
         {
           title: 'Tarifs et paiement',
-          body: (
+          body: !pricesPublic ? (
+            <p>
+              Le montant dépend de chaque dossier et des pièces à traiter. L&rsquo;équipe vous le
+              communique par WhatsApp après avoir reçu votre dossier, avant tout paiement. Aucun
+              paiement ne se fait sur le site.
+            </p>
+          ) : (
             <p>
               Les tarifs sont en francs CFA. Ils sont affichés sur la page de chaque accompagnement
               ou communiqués par l&rsquo;équipe. Pour le probatoire spécialité (D.E.S.) :{' '}

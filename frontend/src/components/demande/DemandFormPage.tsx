@@ -95,6 +95,7 @@ export function DemandFormPage({
               )}
               <Notice>
                 Vous recevrez une référence pour suivre votre dossier, sans créer de compte.
+                L’équipe Educ Bénin vous contactera ensuite sur WhatsApp pour la suite.
               </Notice>
             </div>
           </div>

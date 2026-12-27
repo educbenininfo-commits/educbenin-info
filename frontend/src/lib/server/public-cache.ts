@@ -1,7 +1,7 @@
 import 'server-only';
 import { revalidateTag, unstable_cache } from 'next/cache';
 import { getCategorieById, getEcoleBySlug, listEcolesForGrid } from './schools/queries';
-import { getContactSettings } from './site-settings';
+import { arePricesPublic, getContactSettings } from './site-settings';
 
 // Server-side data cache for the public pages (accueil, écoles, catégories,
 // coordonnées). Those pages render on every request (the CI build has no
@@ -17,13 +17,36 @@ import { getContactSettings } from './site-settings';
 export const PUBLIC_CONTENT_TAG = 'public-content';
 const OPTIONS = { revalidate: 300, tags: [PUBLIC_CONTENT_TAG] };
 
-export const cachedListEcolesForGrid = unstable_cache(listEcolesForGrid, ['ecoles-grid'], OPTIONS);
-export const cachedGetEcoleBySlug = unstable_cache(getEcoleBySlug, ['ecole-by-slug'], OPTIONS);
-export const cachedGetCategorieById = unstable_cache(
-  getCategorieById,
-  ['categorie-by-id'],
-  OPTIONS,
-);
+const listEcoles = unstable_cache(listEcolesForGrid, ['ecoles-grid'], OPTIONS);
+const ecoleBySlug = unstable_cache(getEcoleBySlug, ['ecole-by-slug'], OPTIONS);
+const categorieById = unstable_cache(getCategorieById, ['categorie-by-id'], OPTIONS);
+export const cachedPricesPublic = unstable_cache(arePricesPublic, ['prices-public'], OPTIONS);
+
+// Every public page reads its prices through the three functions below: while
+// prices are hidden they are removed here, so no page can show or leak one.
+const withoutPrice = <T extends { tarifDepart: number | null }>(c: T): T => ({
+  ...c,
+  tarifDepart: null,
+});
+
+export async function cachedListEcolesForGrid(): ReturnType<typeof listEcolesForGrid> {
+  const [ecoles, visible] = await Promise.all([listEcoles(), cachedPricesPublic()]);
+  if (visible) return ecoles;
+  return ecoles.map((e) => ({ ...e, categories: e.categories.map(withoutPrice) }));
+}
+
+export async function cachedGetEcoleBySlug(slug: string): ReturnType<typeof getEcoleBySlug> {
+  const [ecole, visible] = await Promise.all([ecoleBySlug(slug), cachedPricesPublic()]);
+  if (visible || !ecole) return ecole;
+  return { ...ecole, categories: ecole.categories.map(withoutPrice) };
+}
+
+export async function cachedGetCategorieById(id: string): ReturnType<typeof getCategorieById> {
+  const [categorie, visible] = await Promise.all([categorieById(id), cachedPricesPublic()]);
+  if (visible || !categorie) return categorie;
+  return { ...withoutPrice(categorie), supplementSpecialite: null };
+}
+
 export const cachedGetContactSettings = unstable_cache(
   getContactSettings,
   ['contact-settings'],

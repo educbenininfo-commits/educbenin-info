@@ -34,9 +34,12 @@ export function DemandeConfirmation({ reference }: { reference: string }) {
       <h3>Demande bien reçue</h3>
       <p style={{ color: 'var(--prod-ink-muted)', marginTop: 8, fontSize: 13.5 }}>
         Notez cette référence : avec votre numéro WhatsApp, elle ouvre le suivi de votre dossier.
-        Nous vérifions vos pièces et vous écrivons sur WhatsApp.
       </p>
       <div className="ref mono">{reference}</div>
+      <p style={{ marginTop: 14 }}>
+        <strong>L’équipe Educ Bénin vous contactera sur WhatsApp</strong> pour la suite de la
+        procédure, après avoir étudié votre dossier.
+      </p>
       <div
         style={{
           display: 'flex',

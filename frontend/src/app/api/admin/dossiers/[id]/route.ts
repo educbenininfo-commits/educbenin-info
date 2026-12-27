@@ -109,7 +109,7 @@ export async function PATCH(
 
   const current = await prisma.dossier.findUnique({
     where: { id },
-    select: { stage: true, montant: true, montantSupplement: true },
+    select: { stage: true, montant: true, montantSupplement: true, paye: true },
   });
   if (!current) {
     return NextResponse.json({ error: 'DOSSIER_NOT_FOUND' }, { status: 404 });
@@ -123,16 +123,17 @@ export async function PATCH(
   if (montantSupplement !== undefined) data.montantSupplement = montantSupplement;
   if (moyen !== undefined) data.moyen = moyen;
 
-  if (paye !== undefined) {
-    const effectiveMontant = montant ?? current.montant;
-    const effectiveSupplement =
+  // The paid amount always stays between 0 and the total, whichever changes.
+  if (paye !== undefined || montant !== undefined || montantSupplement !== undefined) {
+    const supplement =
       montantSupplement !== undefined ? montantSupplement : current.montantSupplement;
-    const ceiling = effectiveMontant + (effectiveSupplement ?? 0);
-    if (paye < 0 || paye > ceiling) {
+    const ceiling = (montant ?? current.montant) + (supplement ?? 0);
+    const nextPaye = paye ?? current.paye;
+    if (nextPaye < 0 || nextPaye > ceiling) {
       return NextResponse.json({ error: 'PAYMENT_OUT_OF_RANGE', max: ceiling }, { status: 400 });
     }
-    data.paye = paye;
   }
+  if (paye !== undefined) data.paye = paye;
 
   // `include: comments` keeps the response's `dossier` shape identical to
   // Task 10's GET detail route — the modal (Task 22) sets its whole

@@ -1,4 +1,4 @@
-// GET/POST /api/admin/tarifs — back-office "Tarifs" screen
+// GET/POST/PATCH /api/admin/tarifs — back-office "Tarifs" screen
 // (13-backoffice-tarifs-personnalisables.md). Categorie.tarifDepart stays
 // the fast read path every public page queries directly; TarifBareme is the
 // append-only audit trail (see its doc comment in schema.prisma). "Actif" vs
@@ -15,6 +15,7 @@ import { enforceAdminRateLimit } from '@/lib/server/middleware/rate-limit-by-use
 import { prisma } from '@/lib/server/prisma';
 import { logAdminAction } from '@/lib/server/admin/audit';
 import { revalidatePublicContent } from '@/lib/server/public-cache';
+import { arePricesPublic, setPricesPublic } from '@/lib/server/site-settings';
 import { CATEGORIE_FSS_DES_ID } from '@/lib/server/schools/reference-ids';
 
 export async function GET(): Promise<NextResponse> {
@@ -24,7 +25,7 @@ export async function GET(): Promise<NextResponse> {
   const limited = await enforceAdminRateLimit(auth.admin.id);
   if (limited) return limited;
 
-  const [categories, baremes] = await Promise.all([
+  const [categories, baremes, pricesPublic] = await Promise.all([
     prisma.categorie.findMany({
       orderBy: [{ ecoleId: 'asc' }, { createdAt: 'asc' }],
       select: {
@@ -49,6 +50,7 @@ export async function GET(): Promise<NextResponse> {
         createdBy: { select: { name: true, email: true } },
       },
     }),
+    arePricesPublic(),
   ]);
 
   const history = baremes.map((b, i) => ({
@@ -64,6 +66,7 @@ export async function GET(): Promise<NextResponse> {
   }));
 
   return NextResponse.json({
+    pricesPublic,
     categories: categories.map((c) => ({
       id: c.id,
       ecoleNom: c.ecole.nom,
@@ -190,4 +193,35 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   revalidatePublicContent();
 
   return NextResponse.json({ id: bareme.id }, { status: 201 });
+}
+
+const VisibilityBody = z.object({ pricesPublic: z.boolean() });
+
+/** Shows or hides every price on the public site. */
+export async function PATCH(req: NextRequest): Promise<NextResponse> {
+  const csrfFail = verifyCsrf(req);
+  if (csrfFail) return csrfFail;
+
+  const auth = await requireModulePermission(null, 'tarifs', 'manage');
+  if (auth instanceof NextResponse) return auth;
+
+  const limited = await enforceAdminRateLimit(auth.admin.id);
+  if (limited) return limited;
+
+  const parsed = VisibilityBody.safeParse(await req.json().catch(() => null));
+  if (!parsed.success) {
+    return NextResponse.json({ error: 'VALIDATION_FAILED' }, { status: 400 });
+  }
+  const { pricesPublic } = parsed.data;
+  await setPricesPublic(pricesPublic);
+  await logAdminAction(prisma, {
+    actorId: auth.admin.id,
+    action: 'tarif.visibility_update',
+    targetType: 'SiteSettings',
+    targetId: 'public-prices',
+    metadata: { pricesPublic },
+  });
+  revalidatePublicContent();
+
+  return NextResponse.json({ pricesPublic });
 }

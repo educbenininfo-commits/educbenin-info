@@ -18,6 +18,7 @@ import { notifyAdmins } from '@/lib/server/push/send';
 import { log } from '@/lib/server/observability/log';
 import { DOSSIER_CREATED } from '@/lib/notification-types';
 import { ECOLE_FSS_ID, CATEGORIE_FSS_DES_ID } from '@/lib/server/schools/reference-ids';
+import { arePricesPublic } from '@/lib/server/site-settings';
 import { dossierPrice } from '@/lib/dossier-pricing';
 
 // General E.164 shape ("+" + 7-15 digits) — was hardcoded to Bénin's
@@ -159,9 +160,12 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       );
     }
 
+    const pricesPublic = await arePricesPublic();
     const created = await prisma.$transaction(async (tx) => {
       const reference = await generateReference(tx);
-      // Billed amount = the category's price in force, which the back-office
+      // Prices hidden: the candidate was told nothing, so the amount starts at
+      // 0 (= to be set) and the team enters it after reading the pieces.
+      // Prices shown: billed amount = the category's price in force, which the back-office
       // Tarifs screen keeps in Categorie.tarifDepart / supplementSpecialite
       // (single source of truth): base price for the 1st specialty, plus the
       // supplement for each additional D.E.S. specialty — the same
@@ -187,8 +191,12 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
           ecoleId: targetEcoleId,
           categorieId: targetCategorieId,
           ...(targetFiliereId ? { filiereId: targetFiliereId } : {}),
-          ...(tarif?.tarifDepart != null ? { montant: tarif.tarifDepart } : {}),
-          ...(price.supplement > 0 ? { montantSupplement: price.supplement } : {}),
+          ...(!pricesPublic
+            ? { montant: 0 }
+            : {
+                ...(tarif?.tarifDepart != null ? { montant: tarif.tarifDepart } : {}),
+                ...(price.supplement > 0 ? { montantSupplement: price.supplement } : {}),
+              }),
         },
       });
     });

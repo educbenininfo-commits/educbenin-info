@@ -1,6 +1,6 @@
 import { prismaMock } from '@/test-utils/prisma-mock';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { NextRequest } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 
 vi.mock('@/lib/server/middleware/require-module-permission', () => ({
   requireModulePermission: vi.fn(),
@@ -18,16 +18,17 @@ import { requireModulePermission } from '@/lib/server/middleware/require-module-
 import { enforceAdminRateLimit } from '@/lib/server/middleware/rate-limit-by-userid';
 import { verifyCsrf } from '@/lib/server/auth';
 import { CATEGORIE_FSS_DES_ID } from '@/lib/server/schools/reference-ids';
-import { POST } from './route';
+import { logAdminAction } from '@/lib/server/admin/audit';
+import { PATCH, POST } from './route';
 
 const adminCtx = {
   user: { sub: 'admin_1', email: 'admin@test.local' },
   admin: { id: 'admin_1', email: 'admin@test.local', role: 'SUPERADMIN' as const },
 };
 
-function makePost(body: unknown): NextRequest {
+function makePost(body: unknown, method = 'POST'): NextRequest {
   return new NextRequest('http://test/api/admin/tarifs', {
-    method: 'POST',
+    method,
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(body),
   });
@@ -73,5 +74,46 @@ describe('POST /api/admin/tarifs', () => {
       makePost({ mode: 'unique', montantUnique: 50000, supplementSpecialite: -1 }),
     );
     expect(res.status).toBe(400);
+  });
+});
+
+describe('PATCH /api/admin/tarifs', () => {
+  const patch = (body: unknown) => PATCH(makePost(body, 'PATCH'));
+
+  it('shows the prices on the public site and records who did it', async () => {
+    const res = await patch({ pricesPublic: true });
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ pricesPublic: true });
+    expect(prismaMock.siteSettings.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: 'public-prices' } }),
+    );
+    expect(logAdminAction).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        action: 'tarif.visibility_update',
+        metadata: { pricesPublic: true },
+      }),
+    );
+  });
+
+  it('hides them again without touching the contact details row', async () => {
+    const res = await patch({ pricesPublic: false });
+    expect(res.status).toBe(200);
+    expect(prismaMock.siteSettings.deleteMany).toHaveBeenCalledWith({
+      where: { id: 'public-prices' },
+    });
+  });
+
+  it('needs the right to manage prices', async () => {
+    vi.mocked(requireModulePermission).mockResolvedValueOnce(
+      NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 }) as never,
+    );
+    expect((await patch({ pricesPublic: true })).status).toBe(403);
+    expect(requireModulePermission).toHaveBeenCalledWith(null, 'tarifs', 'manage');
+    expect(prismaMock.siteSettings.upsert).not.toHaveBeenCalled();
+  });
+
+  it('refuses anything but yes or no', async () => {
+    expect((await patch({ pricesPublic: 'oui' })).status).toBe(400);
   });
 });
